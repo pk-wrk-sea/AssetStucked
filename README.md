@@ -1,10 +1,10 @@
-# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.9.8
+# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.9.9
 
 AssetStucked is a Windows x64 desktop app for network inventory, Cisco configuration collection and topology analysis. Import a workbook, collect read-only command output, then review changes against the saved inventory before applying them.
 
-**[Download the Windows installer · 71.87 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.8/AssetStucked-0.9.8-win-x64.msi)** · [Source ZIP from main](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/heads/main.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.8/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.9.8) · [Verification and limits](docs/RELEASE-0.9.8.md)
+**[Download the Windows installer · 71.89 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.9/AssetStucked-0.9.9-win-x64.msi)** · [Source ZIP](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/tags/v0.9.9.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.9/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.9.9) · [Verification and limits](docs/RELEASE-0.9.9.md)
 
-Version **0.9.8 Preview** introduces the Signal A icon and public GitHub updates. The desktop app uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime. It runs independently of NetStucked.
+Version **0.9.9 Preview** adds workspace zoom and compact tables. Use the **− 90% +** control next to the theme button. The desktop app runs independently of NetStucked and uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/assets-dark.png">
@@ -13,19 +13,30 @@ Version **0.9.8 Preview** introduces the Signal A icon and public GitHub updates
 
 *Asset Inventory with sample data. [Light theme](docs/images/assets-light.png) · [Dark theme](docs/images/assets-dark.png)*
 
+## Workspace size
+
+Open **Settings → Workspace size** to change the app zoom and choose Compact or Standard rows. The desktop app remembers both values in the local profile. New profiles start at 90% with Compact rows. The window fits the monitor work area, accounting for the taskbar and display scaling.
+
+| Control | Action |
+| --- | --- |
+| **−** or **+**, Ctrl and minus or plus | Zoom the workspace from 80% to 150% in 10-point steps |
+| Ctrl and mouse wheel | Zoom the workspace outside diagram controls that handle their own zoom |
+| Click the percentage or press Ctrl + 0 | Set app zoom to 100% |
+| **Restore defaults** | Use 90% zoom and Compact rows |
+
 ## Update or install
 
-| Current version | How to get 0.9.8 |
+| Current version | How to get 0.9.9 |
 | --- | --- |
 | New installation | Download the Windows x64 MSI above. The app requires the Microsoft Edge WebView2 Runtime. |
-| 0.9.5 | Use the previous update channel to install 0.9.6 first. Restart, check again and select 0.9.8. You can skip 0.9.7. |
-| 0.9.6 or 0.9.7 | Open **Updates & Recovery → Check for Updates**, choose **0.9.8** and click **Install selected build**. |
-| 0.9.8 or later | Use **Updates & Recovery** to check [public releases](https://github.com/pk-wrk-sea/AssetStucked/releases) without signing in to GitHub. |
+| 0.9.5 | On the old channel, install 0.9.6 and restart, then select 0.9.8. |
+| 0.9.6 or 0.9.7 | Install 0.9.8 on the old channel and restart before checking for 0.9.9. |
+| 0.9.8 | Open **Updates & Recovery → Check for Updates**, choose **0.9.9** and click **Install selected build**. |
 
 Older in-app update channels require access to the earlier private repository. The public MSI is available directly from this page. The installer is **unsigned**. Compare its SHA-256 with the checksum linked above. In-app installation requires explicit acknowledgement.
 
 ```powershell
-Get-FileHash .\AssetStucked-0.9.8-win-x64.msi -Algorithm SHA256
+Get-FileHash .\AssetStucked-0.9.9-win-x64.msi -Algorithm SHA256
 ```
 
 The app continues to use `%LOCALAPPDATA%\NodeLedger` for existing inventory, settings, captures and history. Keep that folder when upgrading. Back up your data before installing or recovering another version.
@@ -72,7 +83,7 @@ Run the offline checks against the staged application using its embedded Python 
 & .\out\LocalBuild\Portable\Runtime\python.exe -B tests/verify-095-advisor.py out/LocalBuild
 ```
 
-These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.9.8 verification record](docs/RELEASE-0.9.8.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
+These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.9.9 verification record](docs/RELEASE-0.9.9.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
 
 ## Historical release notes
 
@@ -90,5 +101,3 @@ These tests use synthetic inventory and saved command output. They cover device 
 - [Windows desktop](desktop) contains the launcher, updater, packaging and dependency preparation.
 - [Branding](branding) contains the Signal A vector artwork and icon generation script.
 - [Tests](tests) contains versioned regression checks. [Directory.Build.props](Directory.Build.props) sets the application version.
-
-**For the 0.9.8 source, clone the `main` branch.** The original `v0.9.8` release tag predates publication of the source tree. Its automatically generated source archives contain the initial README. The installer and checksum remain attached to that release.

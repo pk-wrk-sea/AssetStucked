@@ -35,7 +35,8 @@ from ssh_settings import KEX_ALGORITHMS, SshHostKeys
 HERE = Path(__file__).resolve().parent
 MAX_BODY = 8 * 1024**2
 MAX_FILE = 5 * 1024**2
-WEB = {"/signal.svg": ("signal.svg", "image/svg+xml"),
+WEB = {"/display.js": ("display.js", "text/javascript; charset=utf-8"),
+       "/signal.svg": ("signal.svg", "image/svg+xml"),
        "/device_roles.js": ("device_roles.js", "text/javascript; charset=utf-8"),
        "/duplicates.js": ("duplicates.js", "text/javascript; charset=utf-8"),
        "/insights.js": ("insights.js", "text/javascript; charset=utf-8"),

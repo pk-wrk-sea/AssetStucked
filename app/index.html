@@ -19,6 +19,7 @@
   <script src="/workspace-theme.js" defer></script>
   <script src="/duplicates.js" defer></script>
   <script src="/device_roles.js" defer></script>
+  <script src="/display.js" defer></script>
   <script src="/ui.js" defer></script>
   <link rel="stylesheet" href="/config_import.css">
   <script src="/config_import.js" defer></script>
@@ -50,7 +51,12 @@
     </div>
   </aside>
   <div class="shell">
-    <header class="topbar"><span class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="crumb">Assets</strong></span><div class="top-actions"><button class="icon-btn" id="mode" aria-label="Switch light or dark mode" title="Switch light or dark mode"><span class="glyph sun" aria-hidden="true"></span></button></div></header>
+    <header class="topbar"><span class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="crumb">Assets</strong></span><div class="top-actions">
+      <div class="app-zoom" role="group" aria-label="App zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl + −)">−</button>
+        <button type="button" id="zoom-reset" title="Reset zoom to 100% (Ctrl + 0)">90%</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in (Ctrl + +)">+</button>
+      </div><button class="icon-btn" id="mode" aria-label="Switch light or dark mode" title="Switch light or dark mode"><span class="glyph sun" aria-hidden="true"></span></button></div></header>
     <main id="view" tabindex="-1"><p role="status">Loading local workspace…</p></main>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>

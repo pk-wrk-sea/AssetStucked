@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen" Icon="AssetStucked.ico" UseLayoutRounding="True"
         Loaded="OnLoaded" Closing="OnClosing">
   <Grid Background="#F8F9FD">
-    <web:WebView2 x:Name="Browser" Visibility="Hidden" ZoomFactor="0.95" />
+    <web:WebView2 x:Name="Browser" Visibility="Hidden" ZoomFactor="0.90" />
     <TextBlock x:Name="Startup" Text="Opening AssetStucked…" HorizontalAlignment="Center" VerticalAlignment="Center"
                Margin="20" MaxWidth="420" TextAlignment="Center" TextWrapping="Wrap" Foreground="#51556D" />
   </Grid>

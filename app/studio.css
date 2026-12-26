@@ -358,3 +358,42 @@
 [data-product=nodeledger] .sidebar .product-name{display:inline-flex;align-items:center;padding-inline:3px;font-size:19px;line-height:1.4}
 [data-product=nodeledger] .product-symbol{width:30px;height:30px;flex:none;margin-right:7px}
 @media(max-width:780px){[data-product=nodeledger] .sidebar .product-name{font-size:17px}[data-product=nodeledger] .product-symbol{width:25px;height:25px;margin-right:5px}}
+
+/* Desktop zoom is owned by WebView2. Keep table heights in CSS pixels. */
+[data-product=nodeledger] .top-actions{flex:none;gap:10px}
+[data-product=nodeledger] .breadcrumb{min-width:0;overflow:hidden;white-space:nowrap}
+[data-product=nodeledger] .breadcrumb strong{overflow:hidden;text-overflow:ellipsis}
+.app-zoom{display:inline-flex;align-items:center;border:1px solid var(--ws-border);background:var(--paper);border-radius:9px;padding:2px;gap:1px}
+.app-zoom button{appearance:none;background:transparent;color:var(--text);border:none;border-radius:6px;min-width:29px;height:26px;padding:0 5px;font:500 18px/1 "Segoe UI",sans-serif;cursor:pointer}
+.app-zoom #zoom-reset{font-size:12px;min-width:48px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--accent-ink)}
+.app-zoom button:disabled{opacity:.38;cursor:default}
+.app-zoom button:not(:disabled):hover{background:var(--tint);color:var(--accent-ink)}
+.app-zoom button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.display-fields{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.display-fields label{flex:1 1 145px;max-width:230px}
+.display-panel{margin-bottom:16px}
+.display-panel p{color:var(--muted);font-size:13px}
+[data-density=compact] .data-table thead th{height:33px;padding-block:4px}
+[data-density=compact] .data-table:not(.config-diff) tbody tr:not(.draft-row,.virtual-spacer)>td{height:34px;padding-block:2px}
+[data-density=compact] .data-table td.cell{padding-inline:8px}
+[data-density=compact] .sticky-actions .icon-btn{min-height:27px;height:27px;min-width:30px;padding:3px}
+[data-density=compact] .table-wrap .badge{font-size:11.5px;line-height:15px;padding:2px 6px}
+[data-density=compact] .data-table .cell-time{line-height:13px;margin-top:1px}
+[data-density=compact] .virtual-rows .data-table:not(.config-diff) tbody tr:not(.virtual-spacer,.draft-row)>td{height:40px}
+[data-density=compact] .ix-table :is(td,th),[data-density=compact] .bi-table :is(td,th){height:32px;padding-block:3px}
+[data-density=compact] .toolbar{padding:8px 12px;gap:7px}
+[data-density=compact] .table-foot{padding:6px 12px}
+[data-density=compact] .page-head{margin-bottom:12px}
+@media(max-width:540px){
+  [data-product=nodeledger] .breadcrumb{font-size:0;gap:0}
+  [data-product=nodeledger] .breadcrumb strong{font-size:12px}
+  [data-product=nodeledger] .top-actions{gap:5px}
+}
+
+.display-panel{max-width:760px}
+[data-density=compact] .selection-strip{height:39px}
+@media(min-width:781px){
+  [data-density=compact] .inventory-toolbar .inventory-options{display:contents}
+  [data-density=compact] .inventory-toolbar .inventory-options .actions{gap:6px}
+  [data-density=compact] .inventory-toolbar .inventory-options select{max-width:min(220px,100%)}
+}

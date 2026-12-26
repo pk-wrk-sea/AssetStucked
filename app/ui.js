@@ -26,7 +26,6 @@ const tableSettings = Object.fromEntries(["assets", "deleted", "ping", "collect"
 tableSettings.deleted.sort = "deletedAt";
 tableSettings.deleted.descending = true;
 Object.assign(tableSettings.dashboard, {sort: "time", descending: true, company: "", status: ""});
-const virtualHeight = 52;
 const editIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 11.5-11.5 4 4L8 20H4zM14 6l4 4"/></svg>';
 const deleteIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>';
 const colName = key => state.fieldNames[key] ?? key;
@@ -141,9 +140,10 @@ function displayRows(body, rows, cells, span, key, before = "") {
   }
   let previous = "";
   const render = () => {
+    const virtualHeight = WorkspaceDisplay.rowHeight();
     const start = Math.min(rows.length - 1, Math.max(0, Math.floor(wrap.scrollTop / virtualHeight) - 7));
     const end = Math.min(rows.length, start + Math.ceil(wrap.clientHeight / virtualHeight) + 16);
-    const range = `${start}/${end}`;
+    const range = `${start}/${end}/${virtualHeight}`;
     if (previous === range) return;
     previous = range;
     body.innerHTML = before + '<tr class="virtual-spacer" aria-hidden="true"><td colspan="' + span + '"></td></tr>' + rows.slice(start, end).map(cells).join("") + '<tr class="virtual-spacer" aria-hidden="true"><td colspan="' + span + '"></td></tr>';
@@ -1062,7 +1062,7 @@ function renderJobTable() {
 }
 
 function appearance() {
-  if (product === "nodeledger") return title("Settings", "Choose how the workspace looks across all pages.") + WorkspaceTheme.settings(mode);
+  if (product === "nodeledger") return title("Settings", "Choose how the workspace looks across all pages.") + WorkspaceDisplay.settings() + WorkspaceTheme.settings(mode);
   return title("Appearance", "Preview four name and logo concepts. Choose a color palette and mode independently.")
     + `<div class="grid-two equal"><section class="panel panel-pad form-stack"><h2>Name and logo</h2><div class="concepts">${brandOptions.map((item, i) => `<button type="button" class="concept" data-action="brand" data-index="${i}" aria-pressed="${brand === i}">${mark(item.mark)}<span><strong>${item.name}</strong><p>${item.desc}</p></span></button>`).join("")}</div></section>
     <section class="panel panel-pad form-stack"><h2>Color and mode</h2><div class="concepts">${brandOptions.map(item => `<button type="button" class="concept" data-action="theme" data-theme="${item.theme}" aria-pressed="${theme === item.theme}"><span><strong>${item.palette}</strong><span class="swatch-row" aria-hidden="true"><i class="swatch ${item.theme}"></i><i class="swatch ${item.theme}-bg"></i></span><span class="mono muted">${item.color}</span></span></button>`).join("")}</div><div class="actions" aria-label="Display mode">${btn("Light", "light", mode === "light" ? "primary" : "", `aria-pressed="${mode === "light"}"`)}${btn("Dark", "dark", mode === "dark" ? "primary" : "", `aria-pressed="${mode === "dark"}"`)}</div></section></div>`;

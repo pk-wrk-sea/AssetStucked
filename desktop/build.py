@@ -61,7 +61,7 @@ def stage_payload(stage):
             package.extractall(site)
     app = stage / "Application"
     app.mkdir()
-    for name in ("collector_worker.py", "signal.svg", "app.py", "inventory.py", "device_roles.py", "device_roles.js", "duplicate_manager.py", "duplicates.js", "network.py", "collector_entry.py", "ssh_settings.py",
+    for name in ("collector_worker.py", "signal.svg", "app.py", "display.js", "inventory.py", "device_roles.py", "device_roles.js", "duplicate_manager.py", "duplicates.js", "network.py", "collector_entry.py", "ssh_settings.py",
                  "captures.py", "config_analysis.py", "ios_observations.py", "inventory_review.py", "profile_data.py",
                  "analysis_defaults.py", "routing_evidence.py", "site_topology.py", "topology_facts.py", "topology_layout.js",
                  "index.html", "style.css", "ui.js", "analysis.js", "site_topology.js", "workspace-theme.js", "workspace_profiles.js", "scroll_state.js",
@@ -140,7 +140,7 @@ def create_package(stage, out):
         digest = hashlib.file_digest(package_file, "sha256").hexdigest()
     (out / "SHA256.txt").write_text(f"{digest}  {package_path.name}\n", encoding="ascii")
     release = {"version": VERSION, "file": package_path.name, "bytes": package_path.stat().st_size, "sha256": digest,
-               "inventorySchema": 1, "notes": "AssetStucked with Signal A branding and public GitHub updates. Inventory and configuration history stay in the same local profile."}
+               "inventorySchema": 1, "notes": "Adjust workspace zoom from 80% to 150%. Compact tables and 90% zoom by default. Windows fit the current monitor work area."}
     catalog = {"schema": 1, "product": PRODUCT, "releases": [release]}
     (out / f"{PRODUCT}-releases.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     return package_path

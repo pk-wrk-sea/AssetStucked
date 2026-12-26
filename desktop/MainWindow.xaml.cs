@@ -70,12 +70,14 @@ public partial class MainWindow : Window
             {
                 if (args.IsSuccess && !_closing)
                 {
+                    core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "current-display", zoom = _display.Zoom, compact = _display.Compact }));
                     Startup.Visibility = Visibility.Collapsed;
                     Browser.Visibility = Visibility.Visible;
                 }
                 else if (!_closing) Startup.Text = "AssetStucked could not open the local workspace.";
             };
-            core.Navigate(_origin.AbsoluteUri);
+            await LoadDisplayAsync();
+            if (!_closing) core.Navigate(_origin.AbsoluteUri);
         }
         catch (OperationCanceledException) when (_closing) { }
         catch (WebView2RuntimeNotFoundException)
@@ -200,6 +202,11 @@ public partial class MainWindow : Window
             || !root.TryGetProperty("id", out var request) || request.ValueKind != JsonValueKind.String
             || !Guid.TryParse(request.GetString(), out var id)) return;
         string? action = kind.GetString();
+        if (action == "display-options")
+        {
+            ChangeDisplay(root);
+            return;
+        }
         if (action == "display-mode")
         {
             var mode = Text(root, "mode");
@@ -380,6 +387,7 @@ public partial class MainWindow : Window
         _closing = true;
         _lifetime.Cancel();
 
+        await _displayPending;
         Browser.Dispose();
         await StopBackendAsync();
         _updates?.Dispose();
