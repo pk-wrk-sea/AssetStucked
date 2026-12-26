@@ -1,0 +1,12 @@
+{
+  "dotnet": "10.0.403",
+  "esbuild": "@esbuild/win32-x64@0.25.12",
+  "sha256": {
+    "vendor/esbuild.exe": "cae1bbc86f4df800b01d99e28aea0a154b02243de6797e98f48a9b88a64a7be0",
+    "vendor/python/python.exe": "7c2fc2b303a4ee3cc14cc17b47bc6e8bca98c78792edd123b846a560da44b203",
+    "vendor/sdk/dotnet.exe": "1e881ec1786c31ba712d052258b4ad4202ac155df5965794030037878abb822f",
+    "desktop/tools/wix.exe": "69f845c25bd485c9db93b9d6020f4b69cc63dbb2dcae64091eff4ac54f67f22a",
+    "desktop\\wheels\\et_xmlfile-2.0.0-py3-none-any.whl": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+    "desktop\\wheels\\openpyxl-3.1.5-py2.py3-none-any.whl": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+  }
+}

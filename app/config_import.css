@@ -1,0 +1,81 @@
+dialog:has(#backup-import){max-width:min(740px,96vw);width:100%}
+dialog:has(#backup-import .bi-work){max-width:min(1270px,97vw)}
+dialog:has(#backup-import .bi-summary){max-width:min(990px,95vw)}
+dialog:has(#backup-import) .modal-head,dialog:has(#backup-import) .modal-foot{background:var(--paper);position:sticky;z-index:3}
+dialog:has(#backup-import) .modal-head{top:0}
+dialog:has(#backup-import) .modal-foot{bottom:0}
+dialog:has(#backup-import) .modal-error{position:sticky;bottom:0;background:var(--err-bg);z-index:4}
+#backup-import{min-width:0}
+#backup-import h3{font-size:16px;margin:0}
+.bi-steps{display:flex;gap:5px;margin-bottom:14px;color:var(--muted)}
+.bi-steps span{flex:1;padding:6px 10px;border-bottom:2px solid var(--line);font-weight:600}
+.bi-steps span.active{border-color:var(--accent);color:var(--accent-ink);background:var(--tint);border-radius:5px 5px 0 0}
+.bi-pick,.bi-success{display:grid;gap:12px}
+#bi-drop,.bi-success{display:grid;justify-items:center;text-align:center;padding:30px 12px;gap:9px;border:1px dashed var(--accent);border-radius:9px;background:var(--wash)}
+#bi-drop.over{background:var(--tint)}
+#bi-drop svg,#bi-progress{color:var(--accent-ink)}
+#bi-drop p,.bi-note,#bi-drop small,.bi-success p{margin:0;color:var(--muted)}
+.bi-work{display:grid;grid-template-columns:226px minmax(0,1fr);gap:14px;height:clamp(360px,calc(100dvh - 250px),690px)}
+.bi-side,#bi-detail{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0}
+#bi-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#bi-stats span{display:flex;justify-content:space-between;padding:5px 8px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}
+#bi-stats strong{color:var(--text)}
+#bi-list,.bi-scroll,.bi-summary{overflow:auto;border:1px solid var(--line);border-radius:7px;min-height:0}
+#bi-list{flex:1;background:var(--wash)}
+#bi-count{margin-right:auto;color:var(--muted)}
+.bi-row{display:flex;align-items:center;gap:9px;padding:10px 8px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.bi-row.current{border-left-color:var(--accent);background:var(--tint)}
+.bi-file{display:grid;width:100%;min-width:0;gap:4px;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
+.bi-file strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi-file span,.bi-source,.bi-note{font-size:12px;color:var(--muted)}
+.bi-file b{font-weight:600}
+.bi-top,.bi-meta,.bi-check{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.bi-meta .field{flex:1 1 170px;min-width:0}
+.bi-meta .field:first-child{flex-grow:2}
+.bi-meta select,.bi-meta input{width:100%;min-width:0}
+.bi-top{justify-content:space-between}
+.bi-top details{max-width:100%;word-break:break-word}
+.bi-top details[open]{max-height:110px;overflow:auto}
+#backup-import summary{cursor:pointer;color:var(--accent-ink);font-weight:600}
+.bi-warn,.guessed .bi-source{color:var(--warn)}
+.bi-error{color:var(--err)}
+.bi-ok,.bi-new{color:var(--ok)}
+.bi-old{color:#2366aa}
+[data-mode=dark] .bi-old,[data-appearance=dark] .bi-old{color:#95c6ff}
+#bi-flags{padding:6px 10px;background:var(--wash);border-radius:5px;max-height:65px;overflow:auto;flex:none}
+#bi-flags.bi-warn{background:var(--warn-bg)}
+.bi-table{border-collapse:separate;border-spacing:0;width:100%;min-width:700px;table-layout:fixed;font-size:12px}
+.bi-table th,.bi-table td{background:var(--paper);padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+.bi-table th{position:sticky;top:0;z-index:1;background:var(--wash)}
+.bi-table th:first-child,.bi-table td:first-child{width:49px;text-align:center}
+.bi-table th:nth-child(2){width:17%}
+.bi-table th:nth-child(3){width:20%}
+.bi-table th:nth-child(5){width:21%}
+.bi-table input[data-edit]{width:100%;min-width:0;padding:5px 7px;height:30px;font-size:12px}
+.bi-table td.bi-old,.bi-delta .bi-old{background:color-mix(in srgb,#629cf0 9%,var(--paper));color:color-mix(in srgb,var(--text) 30%,#529bf4)}
+.bi-table td.bi-new,.bi-delta .bi-new{background:color-mix(in srgb,var(--ok) 7%,var(--paper))}
+.bi-table .guessed td.bi-new{background:var(--warn-bg)}
+.bi-table .differs td.bi-new{background:var(--err-bg)}
+.bi-table .differs .bi-source{color:var(--err)}
+#bi-ip-options{width:100%;margin-top:4px;font-size:12px;padding:4px;height:28px}
+.bi-more summary,.bi-change{padding:10px}
+.bi-summary{margin-top:12px;max-height:52vh}
+.bi-change{border-bottom:1px solid var(--line)}
+.bi-delta{display:grid;grid-template-columns:20% 1fr 14px 1fr;gap:6px;padding:3px 0;align-items:center;overflow-wrap:anywhere}
+.bi-delta span{padding:4px}
+.bi-check{margin-top:12px;color:var(--warn)}
+.bi-report{background:var(--wash);border:1px solid var(--line);border-radius:7px;min-width:0;flex:none}
+.bi-report summary{padding:8px 9px;cursor:pointer;font-size:12px;color:var(--accent-ink);font-weight:600;line-height:1.8}
+.bi-report summary span{display:inline-block;padding:0 8px;margin-left:6px;border-left:1px solid var(--line);white-space:nowrap;color:var(--text)}
+.bi-report summary .bi-ok{color:var(--ok)}
+.bi-report summary .bi-warn{color:var(--warn)}
+.bi-report-body{border-top:1px solid var(--line);overflow:auto;max-height:min(38vh,360px);padding:10px 12px;overscroll-behavior:contain;font-size:12px}
+#bi-detail .bi-report-body{max-height:clamp(100px,calc(100dvh - 635px),245px)}
+.bi-result-group + .bi-result-group{margin-top:10px}
+.bi-result-line{display:grid;grid-template-columns:minmax(120px,1fr) minmax(74px,.5fr) 1.5fr;gap:10px;padding:5px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.bi-result-line span{color:var(--muted)}
+.bi-result-line code{font:12px var(--mono)}
+#config-analysis-content .bi-report{margin:8px 0}
+@media(max-height:690px){#bi-detail{overflow:auto}#bi-detail .bi-scroll{flex:none;min-height:200px;max-height:45vh}}
+@media(max-width:920px){.bi-work{grid-template-columns:180px minmax(0,1fr);gap:8px}.bi-meta{gap:6px}.bi-steps span{padding:6px}}
+@media(max-width:700px){.bi-work{display:flex;height:auto;flex-direction:column}#bi-stats{grid-template-columns:1fr 1fr}.bi-side{display:grid;grid-template-columns:1fr 1fr}#bi-list{grid-column:1/-1;max-height:125px}.bi-scroll{max-height:50vh}}
