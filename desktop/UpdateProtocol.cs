@@ -11,8 +11,8 @@ namespace NodeLedger.Updates;
 
 internal sealed record ReleaseAsset(string Version, string File, long Bytes, string Sha256, int InventorySchema, string Notes);
 internal sealed record UpdateJob(string Id, string Workspace, int ParentId, long ParentStartUtc, string ParentPath, string From,
-    ReleaseAsset Release, bool AcknowledgeUnsigned, string? Backup);
-internal sealed record UpdateReceipt(string Version, string Status, string Details, string? Backup, string? Log, DateTimeOffset At);
+    ReleaseAsset Release, bool AcknowledgeUnsigned, string? Backup, ReleaseAsset? PreviousAsset = null);
+internal sealed record UpdateReceipt(string Version, string Status, string Details, string? Backup, string? Log, DateTimeOffset At, string? From = null, ReleaseAsset? PreviousAsset = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(UpdateJob))]

@@ -14,7 +14,15 @@ internal static class LocalStorage
     private static readonly Regex Installer = new(@"^(?:NodeLedger|AssetStucked)-(\d+\.\d+\.\d+(?:\.\d+)?)-win-x64\.msi$",
         RegexOptions.CultureInvariant);
 
-    private static bool Updating()
+    internal static bool TryInstaller(string name, out Version? version)
+    {
+        var match = Installer.Match(name);
+        version = null;
+        return match.Success && Version.TryParse(match.Groups[1].Value, out version)
+            && version.ToString() == match.Groups[1].Value && name == PackageChecks.InstallerFor(version);
+    }
+
+    internal static bool Updating()
     {
         var helpers = Process.GetProcessesByName("NodeLedger.UpdateHelper").Concat(Process.GetProcessesByName("AssetStucked.UpdateHelper")).ToArray();
         try { return helpers.Length > 0; }
@@ -23,6 +31,7 @@ internal static class LocalStorage
 
     private static IEnumerable<(FileInfo File, Candidate Entry)> Candidates(string workspace, Version limit, string? pending)
     {
+        var keep = UpdateCache.Read(workspace)?.FilePath(workspace);
         var jobs = Path.Combine(PackageChecks.UpdatesRoot(workspace), "jobs");
         if (!Directory.Exists(jobs)) yield break;
         PackageChecks.NoLinks(jobs);
@@ -34,9 +43,8 @@ internal static class LocalStorage
             foreach (var file in dir.EnumerateFiles("*-win-x64.msi"))
             {
                 if (file.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                var match = Installer.Match(file.Name);
-                if (!match.Success || !Version.TryParse(match.Groups[1].Value, out var version)
-                    || version.ToString() != match.Groups[1].Value || version >= limit || file.Name != PackageChecks.InstallerFor(version)) continue;
+                if ((keep != null && PackageChecks.SamePath(file.FullName, keep)) ||
+                    !TryInstaller(file.Name, out var version) || version == null || version >= limit) continue;
                 var key = $"{dir.Name}:{version}:{file.Length}:{file.LastWriteTimeUtc.Ticks}";
                 yield return (file, new Candidate(key, version.ToString(), file.Length, file.LastWriteTimeUtc));
             }

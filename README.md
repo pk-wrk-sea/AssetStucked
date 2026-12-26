@@ -1,10 +1,10 @@
-# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.9.9
+# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.9.10
 
 AssetStucked is a Windows x64 desktop app for network inventory, Cisco configuration collection and topology analysis. Import a workbook, collect read-only command output, then review changes against the saved inventory before applying them.
 
-**[Download the Windows installer · 71.89 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.9/AssetStucked-0.9.9-win-x64.msi)** · [Source ZIP](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/tags/v0.9.9.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.9/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.9.9) · [Verification and limits](docs/RELEASE-0.9.9.md)
+**[Download the Windows installer · 71.87 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.10/AssetStucked-0.9.10-win-x64.msi)** · [Source ZIP](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/tags/v0.9.10.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.10/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.9.10) · [Verification and limits](docs/RELEASE-0.9.10.md)
 
-Version **0.9.9 Preview** adds workspace zoom and compact tables. Use the **− 90% +** control next to the theme button. The desktop app runs independently of NetStucked and uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime.
+Version **0.9.10 Preview** cleans the update cache after a verified in-app upgrade and keeps one installer for offline recovery. The desktop app runs independently of NetStucked and uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/assets-dark.png">
@@ -26,20 +26,26 @@ Open **Settings → Workspace size** to change the app zoom and choose Compact o
 
 ## Update or install
 
-| Current version | How to get 0.9.9 |
+| Current version | How to get 0.9.10 |
 | --- | --- |
 | New installation | Download the Windows x64 MSI above. The app requires the Microsoft Edge WebView2 Runtime. |
 | 0.9.5 | On the old channel, install 0.9.6 and restart, then select 0.9.8. |
-| 0.9.6 or 0.9.7 | Install 0.9.8 on the old channel and restart before checking for 0.9.9. |
-| 0.9.8 | Open **Updates & Recovery → Check for Updates**, choose **0.9.9** and click **Install selected build**. |
+| 0.9.6 or 0.9.7 | Install 0.9.8 on the old channel and restart before checking for 0.9.10. |
+| 0.9.8 or 0.9.9 | Open **Updates & Recovery → Check for Updates**, choose **0.9.10** and click **Install selected build**. |
 
 Older in-app update channels require access to the earlier private repository. The public MSI is available directly from this page. The installer is **unsigned**. Compare its SHA-256 with the checksum linked above. In-app installation requires explicit acknowledgement.
 
 ```powershell
-Get-FileHash .\AssetStucked-0.9.9-win-x64.msi -Algorithm SHA256
+Get-FileHash .\AssetStucked-0.9.10-win-x64.msi -Algorithm SHA256
 ```
 
 The app continues to use `%LOCALAPPDATA%\NodeLedger` for existing inventory, settings, captures and history. Keep that folder when upgrading. Back up your data before installing or recovering another version.
+
+### Automatic cache cleanup
+
+Once the installed app loads your inventory after a successful in-app upgrade, it keeps a verified MSI for the version you just left. It removes older installer and helper copies from completed jobs, including the installer for the newly running version. Inventory, saved configurations, backups and logs stay in place. Cleanup waits if a recovery copy cannot be verified. Preparing your next GitHub upgrade may download the currently running version again to provide that copy.
+
+Under **Updates & Recovery → Automatic cache cleanup**, check the retained version and bytes freed. Choose **Use cached build**, review the version and choose **Recover selected build** to prepare the saved installer without GitHub. Installation requires confirmation. Recovering the application does not automatically restore an earlier inventory.
 
 ## Tools
 
@@ -83,12 +89,13 @@ Run the offline checks against the staged application using its embedded Python 
 & .\out\LocalBuild\Portable\Runtime\python.exe -B tests/verify-095-advisor.py out/LocalBuild
 ```
 
-These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.9.9 verification record](docs/RELEASE-0.9.9.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
+These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.9.10 verification record](docs/RELEASE-0.9.10.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
 
 ## Historical release notes
 
 | Version | Highlights |
 | --- | --- |
+| [0.9.9](docs/RELEASE-0.9.9.md) | Workspace zoom and compact tables |
 | [0.9.8](docs/RELEASE-0.9.8.md) | Signal A branding and public update channel |
 | [0.9.7](docs/RELEASE-0.9.7.md) · [0.9.6](docs/RELEASE-0.9.6.md) | Windows product rename and compatibility update |
 | [0.9.5](docs/RELEASE-0.9.5.md) · [0.9.4](docs/RELEASE-0.9.4.md) | Role detection, evidence, manual overrides and filters |

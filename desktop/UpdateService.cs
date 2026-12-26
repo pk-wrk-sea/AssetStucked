@@ -20,6 +20,69 @@ internal sealed class UpdateService(string workspace) : IDisposable
     private bool _signed;
     private bool _handedOff;
 
+    private UpdateCache.Retained? _retained;
+    private string? _rollbackSource;
+    private ReleaseAsset? _previous;
+    private string? _previousCopy;
+    private string? _maintenanceNotice;
+
+    public async Task MaintainCacheAsync(CancellationToken token)
+    {
+        try
+        {
+            // Only a successfully loaded, installed app may tidy its own profile.
+            if (!PackageChecks.SamePath(workspace, PackageChecks.Workspace)
+                || !PackageChecks.SamePath(Environment.ProcessPath!, PackageChecks.InstalledExe(_running))
+                || InstalledVersion() != _running) return;
+            _retained = UpdateCache.Read(workspace);
+            for (int i = 0; i < 40 && LocalStorage.Updating(); i++)
+                await Task.Delay(250, token).ConfigureAwait(false);
+            if (LocalStorage.Updating()) return;
+            _retained = await UpdateCache.AfterInstallAsync(workspace, _running, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (UpdateCache.Unavailable(ex))
+        {
+            _maintenanceNotice = "Automatic cleanup could not finish. Protected files were left in place.";
+        }
+    }
+
+    public void SelectRollback()
+    {
+        var retained = UpdateCache.Read(workspace);
+        if (retained == null || retained != _retained || PackageChecks.VersionOf(retained.Asset.Version) >= _running)
+            throw new InvalidDataException("Cached recovery is unavailable. Check GitHub for earlier builds.");
+        Discard();
+        _githubAssets.Clear();
+        _rollbackSource = retained.FilePath(workspace);
+        _releases = [retained.Asset];
+    }
+
+    private async Task PrepareRollbackAsync(string directory, ReleaseAsset target, CancellationToken token)
+    {
+        if (PackageChecks.VersionOf(target.Version) <= _running) return;
+        var from = _running.ToString();
+        var source = UpdateCache.Legacy(from) ?? _releases.FirstOrDefault(x => x.Version == from);
+        if (source == null) return;
+        if (await UpdateCache.FindAsync(workspace, source, token).ConfigureAwait(false) != null)
+        {
+            _previous = source;
+            return;
+        }
+        // The installed build's MSI was pruned at the last upgrade. Acquire it
+        // only during an explicit GitHub upgrade, with the same verification.
+        if (!_githubAssets.TryGetValue(from, out var id)) return;
+        var path = Path.Combine(directory, source.File);
+        PackageChecks.NoLinks(path);
+        _previousCopy = path;
+        using var response = await new GitHubReleases(_http).OpenAssetAsync(id, token).ConfigureAwait(false);
+        await using var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        await CopyInstallerAsync(input, path, source.Bytes, token).ConfigureAwait(false);
+        await File.WriteAllTextAsync(path + ":Zone.Identifier", $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={GitHubReleases.ReleasePage}/tag/v{from}\r\n", token).ConfigureAwait(false);
+        await PackageChecks.VerifyAsync(path, source, true, token).ConfigureAwait(false);
+        _previous = source;
+    }
+
     public object? Storage { get; private set; }
 
     public void ReadStorage(CancellationToken token, HashSet<string>? selected = null)
@@ -56,6 +119,9 @@ internal sealed class UpdateService(string workspace) : IDisposable
             : [];
         return new
         {
+            rollback = _retained == null ? null : new { version = _retained.Asset.Version, bytes = _retained.Asset.Bytes,
+                removed = _retained.Removed, skipped = _retained.Skipped },
+            maintenanceNotice = _maintenanceNotice,
             storage = Storage, running = _running.ToString(), installed = installed?.ToString(), source = _source,
             github = _githubAssets.Count == 0 ? null : GitHubReleases.Repository,
             catalog = _releases.Select(asset => new { asset.Version, asset.Notes, asset.Bytes, action = PackageChecks.VersionOf(asset.Version).CompareTo(baseline) switch { < 0 => "Recover", 0 => "Reinstall", _ => "Update" } }).ToArray(),
@@ -75,6 +141,7 @@ internal sealed class UpdateService(string workspace) : IDisposable
     {
         Discard();
         _releases = [];
+        _rollbackSource = null;
         _githubAssets.Clear();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(30));
@@ -128,6 +195,7 @@ internal sealed class UpdateService(string workspace) : IDisposable
     {
         Discard();
         _releases = [];
+        _rollbackSource = null;
         _githubAssets.Clear();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(45));
@@ -161,6 +229,13 @@ internal sealed class UpdateService(string workspace) : IDisposable
                 await using var input = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false);
                 await CopyInstallerAsync(input, partial, release.Bytes, limit.Token).ConfigureAwait(false);
                 await File.WriteAllTextAsync(partial + ":Zone.Identifier", $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={GitHubReleases.ReleasePage}/tag/v{release.Version}\r\n", limit.Token).ConfigureAwait(false);
+            }
+            else if (_rollbackSource is { } cached)
+            {
+                PackageChecks.NoLinks(cached);
+                await using var input = File.OpenRead(cached);
+                await CopyInstallerAsync(input, partial, release.Bytes, limit.Token).ConfigureAwait(false);
+                await File.WriteAllTextAsync(partial + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", limit.Token).ConfigureAwait(false);
             }
             else if (_source is not { } source)
             {
@@ -196,6 +271,17 @@ internal sealed class UpdateService(string workspace) : IDisposable
             }
             File.Move(partial, installer);
             var verify = await PackageChecks.VerifyAsync(installer, release, true, limit.Token).ConfigureAwait(false);
+            try
+            {
+                await PrepareRollbackAsync(directory, release, limit.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (UpdateCache.Unavailable(ex) || ex is HttpRequestException)
+            {
+                // Missing recovery media must not break a valid update or trigger destructive pruning.
+                if (_previousCopy != null) DeleteIfPresent(_previousCopy);
+                _previousCopy = null;
+                _maintenanceNotice = "Recovery copy unavailable. Automatic cleanup will leave the previous cache intact.";
+            }
             _signed = verify.Signed;
             _prepared = release;
         }
@@ -232,7 +318,7 @@ internal sealed class UpdateService(string workspace) : IDisposable
         File.Copy(original, helper, overwrite: true);
         using var current = Process.GetCurrentProcess();
         var job = new UpdateJob(Path.GetFileName(directory), workspace, current.Id, current.StartTime.ToUniversalTime().Ticks,
-            Environment.ProcessPath!, _running.ToString(), release, unsigned, backup);
+            Environment.ProcessPath!, _running.ToString(), release, unsigned, backup, _previous);
         var child = new ProcessStartInfo(helper) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, WorkingDirectory = directory };
         using var process = Process.Start(child) ?? throw new IOException("Windows did not start the update helper.");
         try
@@ -347,6 +433,9 @@ internal sealed class UpdateService(string workspace) : IDisposable
         if (_handedOff || _directory is null) return;
         PackageChecks.NoLinks(_directory);
         if (_prepared is not null) DeleteIfPresent(Path.Combine(_directory, _prepared.File));
+        if (_previousCopy != null) DeleteIfPresent(_previousCopy);
+        _previousCopy = null;
+        _previous = null;
         DeleteIfPresent(Path.Combine(_directory, "installer.partial"));
         DeleteIfPresent(Path.Combine(_directory, "AssetStucked.UpdateHelper.exe"));
         if (!Directory.EnumerateFileSystemEntries(_directory).Any()) Directory.Delete(_directory);

@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private bool _closed;
     private string _workspace = "";
     private UpdateService? _updates;
+    private Task? _cacheMaintenance;
     private CancellationTokenSource? _updateOperation;
     private (WindowStyle Style, ResizeMode Resize, WindowState State)? _fullscreenRestore;
 
@@ -202,6 +203,12 @@ public partial class MainWindow : Window
             || !root.TryGetProperty("id", out var request) || request.ValueKind != JsonValueKind.String
             || !Guid.TryParse(request.GetString(), out var id)) return;
         string? action = kind.GetString();
+        if (action == "workspace-ready" && _updates is { } service)
+        {
+            if (_updateOperation == null)
+                _cacheMaintenance ??= Task.Run(() => service.MaintainCacheAsync(_lifetime.Token));
+            return;
+        }
         if (action == "display-options")
         {
             ChangeDisplay(root);
@@ -294,6 +301,7 @@ public partial class MainWindow : Window
         try
         {
             var token = operation.Token;
+            if (_cacheMaintenance != null) await _cacheMaintenance.WaitAsync(token);
             string? chosen = null;
             switch (action)
             {
@@ -319,6 +327,9 @@ public partial class MainWindow : Window
                 case "update-open-release":
                     var page = updates.ReleasePage(Text(data, "version"));
                     Process.Start(new ProcessStartInfo(page) { UseShellExecute = true });
+                    break;
+                case "update-rollback":
+                    updates.SelectRollback();
                     break;
                 case "update-github":
                     _updateCanCancel = true;
@@ -387,6 +398,7 @@ public partial class MainWindow : Window
         _closing = true;
         _lifetime.Cancel();
 
+        if (_cacheMaintenance != null) await _cacheMaintenance;
         await _displayPending;
         Browser.Dispose();
         await StopBackendAsync();

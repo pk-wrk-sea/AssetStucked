@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Product>AssetStucked</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../desktop/UpdateProtocol.cs;../../desktop/UpdateService.cs;../../desktop/LocalStorage.cs;../../desktop/UpdateCache.cs;../../desktop/GitHubReleases.cs" />
+  </ItemGroup>
+</Project>

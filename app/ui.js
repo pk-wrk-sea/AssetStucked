@@ -1132,8 +1132,16 @@ function updates() {
   const catalog = info?.catalog ?? [];
   const selected = catalog.find(item => item.version === updater.version);
   const result = info?.result;
+  const saved = info?.rollback;
+  const retention = '<section class="panel panel-pad form-stack"><h2>Automatic cache cleanup</h2>' +
+    '<p>After a verified upgrade, keep one previous installer for recovery and remove completed installer and helper copies. Inventory, captures, backups and logs stay on disk.</p>' +
+    '<p>Preparing a GitHub upgrade may download the current installer again to keep recovery available.</p>' +
+    (saved ? '<div class="update-heading"><span>Kept v'+esc(saved.version)+' · '+fileMB(saved.bytes)+' · Freed '+fileMB(saved.removed)+
+        (saved.skipped?' · Busy files will be retried.':'')+'</span>'+btn('Use cached build','update-rollback','small',updater.busy||info.prepared?'disabled':'')+'</div>'
+      : '<p>No verified previous installer available. Cleanup waits for a recovery copy.</p>') +
+    (info?.maintenanceNotice ? '<p role="status">'+esc(info.maintenanceNotice)+'</p>' : '') + '</section>';
   const disabled = updater.busy ? "disabled" : "";
-  const progress = {storage:"Measuring file sizes…", clean:"Removing selected installers…", info: "Reading update details…", pick: "Choose a release catalog…", check: "Checking release catalog…", github: "Checking GitHub Releases…", stage: "Downloading and verifying the Windows installer…", apply: "Backing up inventory and preparing installation…"};
+  const progress = {storage:"Measuring file sizes…", clean:"Removing selected installers…", info: "Reading update details…", pick: "Choose a release catalog…", check: "Checking release catalog…", github: "Checking GitHub Releases…", rollback: "Selecting cached installer…", stage: "Downloading and verifying the Windows installer…", apply: "Backing up inventory and preparing installation…"};
   const label = selected?.action === "Recover" ? "Recover selected build" : selected?.action === "Reinstall" ? "Reinstall selected build" : "Install selected build";
   return title("Updates &amp; Recovery", "Manage application versions")
     + '<div class="updates-stack"><section class="panel panel-pad form-stack"><header class="update-heading"><div><p>Current Version</p><h2>' + (info ? "v" + esc(info.running) : "—") + '</h2>' + (info?.installed && info.installed !== info.running ? '<p>Installed v' + esc(info.installed) + '</p>' : '') + '</div>' + (info ? badge("Running", "good") : "") + '</header><hr class="rule">'
@@ -1150,6 +1158,7 @@ function updates() {
     + (selected && info?.github ? '<div class="actions">' + btn("Open selected release ↗", "update-open", "small", disabled) + '</div>' : '')
     + '<p class="small muted">' + (updater.checkedAt ? "Last checked " + esc(timeText(updater.checkedAt)) : "Not checked yet") + '</p>'
     + '</section>' + storageDetails(info) + '<section class="panel panel-pad form-stack"><div class="update-heading"><div><h2>Version Recovery</h2><p>' + (info?.backupCount ? format(info.backupCount) + " inventory backup(s) · Latest " + esc(timeText(info.latestBackup)) : "No inventory backups yet.") + '</p></div>' + btn("Recovery details", "update-recovery", "", disabled) + '</div><p>Select an older build above to recover. Checks and installation run on demand.</p></section>'
+    + retention
     + '<section class="panel panel-pad form-stack"><h2>Version History</h2>' + (catalog.length ? catalog.map(item => '<details><summary>v' + esc(item.version) + ' · ' + fileMB(item.bytes) + '</summary><p class="release-text">' + esc(item.notes || "Release notes are unavailable.") + '</p></details>').join("") : '<p>' + (info ? "v" + esc(info.running) + " · Current version. " : "") + 'Check GitHub to load version history.</p>') + '</section>'
     + '<details class="panel panel-pad"' + (updater.advanced ? " open" : "") + ' id="update-advanced"><summary>Advanced update options</summary><form id="update-check-form" class="form-stack section-gap"><label class="field">Release catalog<input name="source" id="update-source" maxlength="2048" value="' + esc(updater.source ?? info?.source ?? "") + '" placeholder="Local JSON file or HTTPS URL" ' + disabled + ' required></label><div class="actions">' + btn("Choose catalog…", "update-pick", "", disabled) + '<button class="btn" type="submit" ' + disabled + '>Check catalog</button>' + '</div></form></details></div>';
 }
@@ -1176,7 +1185,7 @@ async function updateAction(action, fields = {}) {
   updater.busy = action;
   updater.error = "";
   updater.cancelRequested = false;
-  const checking = ["check", "github"].includes(action);
+  const checking = ["check", "github", "rollback"].includes(action);
   if (checking && updater.info) updater.info = {...updater.info, github: null, catalog: [], prepared: null};
   if (action === "stage" && updater.info) updater.info = {...updater.info, prepared: null};
   if (state.screen === "updates") {
@@ -1189,7 +1198,7 @@ async function updateAction(action, fields = {}) {
     if (reply.snapshot) updater.info = reply.snapshot;
     if (reply.chosen) updater.source = reply.chosen;
     if (checking) {
-      updater.checkedAt = new Date().toISOString();
+      if (action !== "rollback") updater.checkedAt = new Date().toISOString();
       const list = updater.info?.catalog ?? [];
       updater.version = list.find(item => item.action === "Update")?.version ?? list[0]?.version ?? "";
     }
@@ -1352,6 +1361,11 @@ async function doAction(action, button) {
     modal.close();
     const result=(await updateAction("clean",{jobs}))?.snapshot?.storage;
     if(result)notify("Removed "+result.deleted+" of "+jobs.length+" installers · "+fileMB(result.removed),result.deleted!==jobs.length);
+    return;
+  }
+  if (action === "update-rollback") {
+    const reply = await updateAction("rollback");
+    if (reply?.snapshot) $("#update-build")?.scrollIntoView({block:"center"});
     return;
   }
   if (action === "update-github") return updateAction("github");
@@ -1904,6 +1918,7 @@ async function boot() {
     state.kex = data.kex;
     updateJobs(data.jobs);
     go("assets", false);
+    window.chrome?.webview?.postMessage({type:"workspace-ready",id:crypto.randomUUID()});
     if (Object.values(state.jobs).some(job => !job.done)) poll();
   } catch (error) { view.innerHTML = empty(error.message); }
 }

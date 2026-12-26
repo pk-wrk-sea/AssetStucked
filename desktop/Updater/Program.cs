@@ -90,7 +90,7 @@ static void SaveResult(UpdateJob job, string status, string details, string? log
     string result = Path.Combine(PackageChecks.UpdatesRoot(job.Workspace), "last-result.json");
     PackageChecks.NoLinks(result);
     string temporary = result + "." + job.Id;
-    var receipt = new UpdateReceipt(job.Release.Version, status, details, job.Backup, log, DateTimeOffset.UtcNow);
+    var receipt = new UpdateReceipt(job.Release.Version, status, details, job.Backup, log, DateTimeOffset.UtcNow, job.From, job.PreviousAsset);
     File.WriteAllText(temporary, JsonSerializer.Serialize(receipt, UpdateJson.Default.UpdateReceipt));
     File.Move(temporary, result, overwrite: true);
 }
