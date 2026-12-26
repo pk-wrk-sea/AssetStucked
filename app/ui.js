@@ -11,7 +11,7 @@ modal.addEventListener("cancel", event => {
   closeColumnSettings();
 });
 const token = $('meta[name="assetdeck-token"]').content;
-const routeNames = {dashboard: "Dashboard", assets: "Assets", deleted: "Data Changed", ping: "Batch Ping", collect: "Config Collector", analysis: "Config Analysis", topology: "All Topology", updates: "Updates & Recovery", appearance: "Settings"};
+const routeNames = {dashboard: "Dashboard", assets: "Assets", deleted: "Change History", ping: "Batch Ping", collect: "Config Collector", analysis: "Config Analysis", topology: "All Topology", updates: "Updates & Recovery", appearance: "Settings"};
 const brandOptions = [
   {name: "AssetStucked", mark: "deck", theme: "teal", palette: "Teal / Mist", color: "#0F766E", desc: "Stacked cards · asset register"},
   {name: "AssetStucked", mark: "nodes", theme: "blue", palette: "Cobalt / Ice", color: "#235BC5", desc: "Three connected nodes · product family"},
@@ -348,11 +348,11 @@ function go(screen, focus = true) {
 function assets() {
   const companies = [...state.companies.entries()].sort((a, b) => rowCollator.compare(a[0], b[0]));
   return title("Asset Inventory", "Manage your device register and run checks across your inventory.",
-    btn(WorkspaceTheme.icon("upload")+"Import workbook", "show-import","primary") + " " + btn(WorkspaceTheme.icon("ping")+"Run Ping", "go-ping"))
+    btn(WorkspaceTheme.icon("ping")+"Run Ping", "go-ping"))
     + (companies.length ? '<div class="company-cards" aria-label="Filter by company">' +
       btn('<span>All assets</span><strong>'+format(state.inventory.assets.length)+'</strong>', "company-filter", "company-card", 'data-company="" aria-pressed="'+!state.company+'"') + companies.map(([company, count]) =>
       btn('<span>' + esc(company) + '</span><strong>' + format(count) + '</strong>', "company-filter", "company-card", 'data-company="' + esc(company) + '" aria-pressed="' + (state.company === company) + '"')).join("") + '</div>' : '')
-    + '<section class="panel" aria-label="Inventory table"><div class="toolbar inventory-toolbar"><div class="search-wrap">'
+    + '<section class="panel" aria-label="Inventory table"><div class="toolbar inventory-toolbar"><div class="search-wrap" role="group" aria-label="Search and filter"><span class="tool-title">Search &amp; filter</span>'
     + '<input type="search" id="asset-search" class="search" aria-label="Search assets" placeholder="Search assets" value="' + esc(state.filter) + '">'
     + btn("Filters &amp; table options", "toggle-inventory-options", "small inventory-options-toggle",
       'aria-controls="inventory-options" aria-expanded="' + Boolean(state.inventoryOptionsOpen) + '"')
@@ -360,7 +360,11 @@ function assets() {
     + '<select id="site-filter" aria-label="Filter site"><option value="">All sites</option>' + state.siteList.map(site => '<option' + (site === state.site ? " selected" : "") + '>' + esc(site) + '</option>').join("") + '</select>'
     + RoleUI.controls("assets")
     + '<select id="status-filter" aria-label="Filter duplicates">' + Object.entries({all:"All assets", duplicates:"Duplicate serials", "duplicates-ip":"Duplicate IP", "duplicates-hostname":"Duplicate hostname"}).map(([value, label]) => '<option value="' + value + '"' + (state.modeFilter === value ? " selected" : "") + '>' + label + '</option>').join("") + '</select>'
-    + '<div class="actions">' + btn("Fit columns", "columns-fit", "small") + btn("Compact columns", "columns-compact", "small") + btn("Table Configuration", "columns-config", "small") + btn("Refresh analysis","role-refresh","small") + btn("Export filtered roles","role-export","small") + btn(WorkspaceTheme.icon("download")+"Export list", "export-list") + '</div></div></div></div>'
+    + '<div class="inventory-groups"><div class="actions" role="group" aria-label="Table settings"><span class="tool-title">Table settings</span>' +
+      btn("Fit columns", "columns-fit", "small") + btn("Compact columns", "columns-compact", "small") + btn("Table Configuration", "columns-config", "small") + btn("Refresh analysis","role-refresh","small") +
+      '</div><div class="actions" role="group" aria-label="Import and export"><span class="tool-title">Import &amp; export</span>' +
+      btn(WorkspaceTheme.icon("upload")+"Import workbook","show-import","small primary") + btn(WorkspaceTheme.icon("download")+"Export list","export-list","small") +
+      btn("Export filtered roles","role-export","small") + '</div></div></div></div></div>'
     + '<div class="asset-row-tools" id="asset-row-tools" aria-label="Asset row actions"></div><div id="selection" class="selection-strip"></div>'
     + '<div class="table-wrap inventory-wrap" tabindex="0" aria-label="Scrollable asset rows"><table class="data-table"><thead id="asset-head"></thead><tbody id="asset-body"></tbody></table></div><footer id="asset-foot" class="table-foot"></footer></section>';
 }
@@ -512,7 +516,8 @@ function closeColumnSettings() {
   renderAssetRows();
 }
 
-const columnWidth = key => key === "DetectedRole" ? 180 : key === "RoleConfidence" ? 130 : key === "No" ? 66 : key === "Hostname" || key === "Device" ? 205 : key === "LastPing" ? 146 :
+const columnWidth = key => ({DashboardActions:195,detail:210,hostname:160,status:152,time:150,company:99,site:90})[key] || standardWidth(key);
+const standardWidth = key => key === "DetectedRole" ? 180 : key === "RoleConfidence" ? 130 : key === "No" ? 66 : key === "Hostname" || key === "Device" ? 205 : key === "LastPing" ? 146 :
   key === "Details" ? 280 : key === "Time" ? 172 : Math.min(205, Math.max(125, colName(key).length * 8 + 25));
 const clampColumnWidth = width => Math.round(Math.min(760, Math.max(55, width)));
 
@@ -550,7 +555,7 @@ function applyColumnWidths(table, key) {
     const width = name ? clampColumnWidth(Number(sizes[name]) || columnWidth(name)) : header.classList.contains("sticky-actions") ? 136 : 44;
     const col = document.createElement("col");
     col.dataset.base = width;
-    if (name) col.dataset.weight = ["Device","Hostname","Details","Description"].includes(name) ? 5 : name==="Time" ? 2 : 1;
+    if (name) col.dataset.weight = ["Device","Hostname","Details","Description","detail","hostname"].includes(name) ? 5 : name==="Time" ? 2 : 1;
     if (sizes[name]) col.dataset.fixed="1";
     col.style.width = width + "px";
     group.append(col);
@@ -716,7 +721,7 @@ function confirmAssetRemoval(ids, fromSelection) {
   const other = otherRows ? `<p class="warn-text">${format(otherRows)} selected ${otherRows === 1 ? "row is" : "rows are"} on another page or hidden by a filter.</p>` : "";
   const remaining = assets.length > 5 ? `<p class="small">And ${format(assets.length - 5)} more selected.</p>` : "";
   openModal(fromSelection ? "Delete selected assets" : "Confirm asset removal", `<div class="form-stack">
-    <p>Move ${format(assets.length)} selected ${assets.length === 1 ? "asset" : "assets"} to Data Changed? You can restore them from Deleted assets.</p>
+    <p>Move ${format(assets.length)} selected ${assets.length === 1 ? "asset" : "assets"} to Change History? You can restore them from Deleted assets.</p>
     ${other}<ul class="deletion-preview">${preview}</ul>${remaining}</div>`,
     `${btn("Cancel", "close", "", "autofocus")}${btn(fromSelection ? "Delete assets" : "Remove assets", "remove", "danger")}`);
   $("[autofocus]", modal)?.focus();
@@ -752,7 +757,8 @@ function collectionCredentials() {
   return usernameField("username", "Username", true) +
     '<label class="field">Password<input name="password" type="password" autocomplete="off" required maxlength="250"></label>' +
     usernameField("backupUsername", "Backup username") +
-    '<label class="field">Backup password<input name="backupPassword" type="password" autocomplete="off" maxlength="250"></label>';
+    '<label class="field">Backup password<input name="backupPassword" type="password" autocomplete="off" maxlength="250"></label>' +
+    '<small class="span muted">The optional backup account is tried only if the primary login is rejected. Save stores the username on this PC. Passwords are never saved.</small>';
 }
 
 function sshAuthenticationField() {
@@ -762,7 +768,7 @@ function sshAuthenticationField() {
 
 function jobPage(kind) {
   const ping = kind === "ping";
-  const scope = '<div class="field span"><span>Target scope</span><div class="actions">' + btn("Review targets", "review-scope") + btn("Filter by role", "role-targets", "small") + '<span id="scope-summary" role="status"></span></div></div>';
+  const scope = '<div class="field span"><span>Target scope</span><div class="actions">' + btn("Review targets", "review-scope") + btn("Filter by role", "role-targets", "small") + '<span id="scope-summary" role="status"></span></div><div id="target-preview" aria-live="polite"></div></div>';
   const savedSessions = loadPreference("collection-sessions", 8);
   const sessions = Array.from({length: 16}, (_, i) => i + 1);
   const fields = ping ? '<label class="field">Ping count per IP<input name="count" type="number" min="1" max="20" value="4" required></label><p class="small">IPv4 only · 900 ms timeout · up to 16 in flight. Shared IPs are tested once per run.</p>'
@@ -775,8 +781,9 @@ function jobPage(kind) {
   return title(ping ? "Batch Ping" : "Config Collector", ping ? "Send a fixed number of ICMP requests to each IPv4 address." : "Collect Cisco show command output.")
     + '<div class="form-stack"><form id="job-form" class="panel panel-pad form-stack" autocomplete="off"><h2>' + (ping ? "Ping settings" : "Connection settings") + '</h2><div class="form-grid">' + scope + fields + authorization + '</div>'
     + (ping ? "" : collectorAdvanced())
-    + (ping ? "" : '<div class="form-actions">' + btn("Use Analysis commands", "config-command-set") +
-      btn("Add PoE / CDP commands", "config-command-set", "", 'data-kind="ports"') + '</div>')
+    + (ping ? "" : '<div class="form-actions">' + btn("Add missing analysis commands", "config-command-set") +
+      btn("Add missing PoE / CDP commands", "config-command-set", "", 'data-kind="ports"') +
+      '<small class="muted">Both buttons keep your current commands. The draft is saved locally. Review it under Advanced.</small></div>')
     + '<div class="form-actions job-primary-action"><button type="submit" class="btn primary" id="start-job">'
     + (ping ? "Start Ping" : "Collect config") + '</button></div></form><section class="panel" id="job-result" aria-label="Job results"></section></div>';
 }
@@ -793,14 +800,67 @@ function countsFor(ids) {
     .filter(key => counts.has(key)).map(key => badge(format(counts.get(key)) + " " + key, key === "Reply received" ? "good" : "")).join(" ");
 }
 
+function selectionContext(key, ids) {
+  const table = tableSettings[key];
+  const labels = [table.site, ...RoleUI.selectedRoles(key)];
+  if (table.query) labels.push((table.searchColumn ? colName(table.searchColumn) : "All columns")+" · "+table.query);
+  if (key === "assets") labels.push(state.company, $("#status-filter")?.value !== "all" && $("#status-filter")?.selectedOptions[0]?.text);
+  const visible = new Set((key==="assets" ? filteredAssets() : scopeRows()).map(row=>row.id));
+  const outside = ids.filter(id=>!visible.has(id)).length;
+  if (outside) labels.push(format(outside)+" selected outside these filters");
+  return labels.filter(Boolean).join(" · ") || "No filters";
+}
+
+function openCollectorForAsset(id) {
+  const asset = state.inventory.assets.find(a=>a.id===id);
+  if (!asset) throw new Error("Asset unavailable. Refresh inventory and try again.");
+  scopes.collect = {ids:[id],revision:state.inventory.revision, context:routeNames[state.screen]};
+  go("collect");
+  $("#scope-summary").scrollIntoView({block:"center"});
+  $("input[name=username]")?.focus({preventScroll:true});
+}
+
 function scopeSummary() {
-  const summary = $("#scope-summary");
-  if (!summary) return;
-  const scope = scopes[state.screen];
-  const current = scope?.revision === state.inventory.revision;
-  const suffix = state.screen === "collect" ? " selected" : " submitted";
+  const summary = $("#scope-summary"), panel = $("#target-preview");
+  if (!summary || !panel) return;
+  const kind = state.screen, scope = scopes[kind];
+  const current = scope?.revision === state.inventory.revision && scope.ids.length;
+  const suffix = kind === "collect" ? " selected" : " submitted";
   summary.innerHTML = current ? '<strong>' + format(scope.ids.length) + (scope.ids.length === 1 ? " asset" : " assets") + suffix + '</strong> ' + countsFor(scope.ids)
     : "Choose the assets for this run.";
+  if (!current) { panel.replaceChildren(); return; }
+  if (scope.pending) return;
+  if (!scope.preview && !scope.error) {
+    panel.textContent = "Checking addresses…";
+    scope.pending = true;
+    api("target-summary",{ids:scope.ids, revision:scope.revision})
+      .then(data=>scope.preview=data).catch(error=>scope.error=error.message)
+      .finally(()=>{
+        scope.pending=false;
+        if (state.screen===kind && scope===scopes[kind]) renderJob();
+      });
+    return;
+  }
+  if (scope.error) { panel.textContent=scope.error; return; }
+  const {ready,duplicates,repeated,examples,skips} = scope.preview;
+  const skipped = Object.values(skips).reduce((a,b)=>a+b,0);
+  const address = scope.ids.length===1 ? state.inventory.assets.find(a=>a.id===scope.ids[0])?.values : null;
+  const parallel = Math.min(ready, Number($("#collection-sessions")?.value || 16));
+  const stats = [["Selected",scope.ids.length],["Unique IPs",ready],["Duplicate rows",repeated],["Skipped",skipped],["Ready",ready],["Max parallel",parallel]];
+  const reasons = Object.entries(skips).map(([label,n])=>label+" ("+format(n)+")");
+  if (duplicates) reasons.unshift(format(duplicates)+(duplicates===1?" shared IP runs once · ":" shared IPs run once · ")+examples.join(", ")+(duplicates>examples.length?" …":""));
+  if (!ready) reasons.push("Select a device with a usable address.");
+  if (kind==="collect" && ready>1000) reasons.push("Limit each collection to 1,000 unique IPs.");
+  const context = [address?.Hostname,address?.["IP Address"],scope.context].filter(Boolean).join(" · ");
+  panel.innerHTML = '<div class="target-stats">'+stats.map(([label,value])=>'<div><span>'+label+'</span><strong>'+format(value)+'</strong></div>').join("")+
+    '</div><small class="muted">Selection · '+esc(context || "No filters")+'</small>'+
+    (reasons.length?'<div class="target-reasons">'+esc(reasons.join(" · "))+'</div>':"");
+}
+
+function scopeReady(kind) {
+  const scope = scopes[kind];
+  return scope?.revision === state.inventory.revision && scope.preview?.ready > 0 &&
+    (kind === "ping" || scope.preview.ready <= 1000);
 }
 
 function reviewScope(kind = state.screen, keepDraft = false) {
@@ -903,7 +963,7 @@ function updateJobs(jobs) {
     const skipped = item.status === "Skipped";
     if (!skipped && (!item.ip || !["Collected", "Failed"].includes(item.status))) continue;
     const results = skipped ? state.collectionSkipsById : state.collectionById;
-    const current = {ip: skipped ? item.inventoryIp : item.ip, status: item.status, time: item.time};
+    const current = {ip: skipped ? item.inventoryIp : item.ip, status: item.status, time: item.time, detail:item.detail};
     for (const id of item.assetIds) {
       if (item.snapshotId) {
         const key = id + "|" + item.ip;
@@ -963,8 +1023,8 @@ function renderJob(force = false) {
   const scope = scopes[kind];
   const selected = scope?.revision === state.inventory.revision ? scope.ids.length : 0;
   const start = $("#start-job");
-  start.disabled = Boolean(state.jobStarting || running || (!isPing && !selected));
-  if (!isPing) start.textContent = selected ? "Collect config (" + format(selected) + ")" : "Collect config";
+  start.disabled = Boolean(state.jobStarting || running || !scopeReady(kind));
+  if (!isPing) start.textContent = selected && scope.preview ? "Collect config (" + format(scope.preview.ready) + ")" : "Collect config";
   scopeSummary();
   const signature = job ? [job.id, job.finished, job.done, job.cancelled, ...job.trust.map(item => item.ip + "/" + item.fingerprint)].join("|") : "none";
   if (!force && lastResult === signature) return;
@@ -1349,6 +1409,7 @@ function selectKeys(set, keys, checked) {
 async function doAction(action, button) {
   if (action.startsWith("role-")) return RoleUI.action(action,button);
   if (action.startsWith("insight-")) return InsightUI.act(action.slice(8),button);
+  if (action === "open-collector") return openCollectorForAsset(button.dataset.asset);
   if (action === "dashboard-filter") return selectDashboardResults(button.dataset.company, button.dataset.status);
   if (action.startsWith("profile-")) return profileAction(action, button);
   if (action.startsWith("history-")) return historyAction(action, button);
@@ -1404,7 +1465,7 @@ async function doAction(action, button) {
     const kind = action.slice(3);
     if(RoleUI.filtered("assets") && state.inventory.assets.some(a=>state.selected.has(a.id) && !RoleUI.matches("assets",a)))
       throw new Error("Some selected assets are outside the role filter. Select only matching or clear the filter.");
-    scopes[kind] = kind === "collect" ? {ids:[...state.selected], revision:state.inventory.revision} : null;
+    scopes[kind] = kind === "collect" ? {ids:[...state.selected], revision:state.inventory.revision, context:selectionContext("assets",[...state.selected])} : null;
     go(kind);
     if (kind === "ping" || !state.selected.size) return reviewScope(kind);
     $("input[name=username]")?.focus();
@@ -1493,7 +1554,7 @@ async function doAction(action, button) {
   if (action === "submit-scope") {
     const draft = state.scopeDraft;
     const kind = state.screen;
-    const scope = {ids: [...draft.ids], revision: draft.revision};
+    const scope = {ids: [...draft.ids], revision: draft.revision, context:selectionContext("scope",[...draft.ids])};
     scopes[kind] = scope;
     modal.close();
     return renderJob();
@@ -1532,7 +1593,7 @@ async function doAction(action, button) {
     if (!pending) return;
     await inventoryMutation("delete", pending);
     state.pendingRemoval = null;
-    return notify(`Moved ${format(pending.ids.length)} ${pending.ids.length === 1 ? "asset" : "assets"} to Data Changed.`);
+    return notify(`Moved ${format(pending.ids.length)} ${pending.ids.length === 1 ? "asset" : "assets"} to Change History.`);
   }
   if (action === "show-import") return importDialog();
   if (action === "import-prev" || action === "import-next") {
@@ -1676,7 +1737,7 @@ document.addEventListener("change", async event => {
     }
     return;
   }
-  if (control.name === "sessions") return savePreference("collection-sessions", Number(control.value));
+  if (control.name === "sessions") { savePreference("collection-sessions", Number(control.value)); return scopeSummary(); }
   if (control.id === "update-build") {
     updater.version = control.value;
     replaceScrolled(view, updates(), "screen:updates");
@@ -1821,7 +1882,7 @@ document.addEventListener("submit", async event => {
         Object.assign(data, state.retryRequest);
       } else {
         const scope = scopes[kind];
-        if (scope?.revision !== state.inventory.revision) throw new Error("Review the targets first.");
+        if (!scopeReady(kind)) throw new Error("Review the targets first.");
         data.ids = scope.ids;
         data.revision = scope.revision;
       }
@@ -1882,7 +1943,7 @@ document.addEventListener("submit", async event => {
   finally {
     if (button?.isConnected) {
       if (form.id === "inventory-review-form" && form.isConnected) updateReviewSelection();
-      else button.disabled = form.id === "job-form" && (Object.values(state.jobs).some(job => !job.done) || (scopes[state.screen]?.revision !== state.inventory.revision));
+      else button.disabled = form.id === "job-form" && (Object.values(state.jobs).some(job => !job.done) || !scopeReady(state.screen));
     }
   }
 });

@@ -75,6 +75,23 @@ def now(precision="seconds"):
     return datetime.now().astimezone().isoformat(timespec=precision)
 
 
+def preview_targets(assets):
+    # Use the exact same validation and deduplication policy as Jobs.start.
+    unique, duplicates, reasons = set(), set(), {}
+    repeated = 0
+    for item in assets:
+        address, reason = target(item)
+        if not address:
+            reasons[reason] = reasons.get(reason, 0) + 1
+        elif address in unique:
+            duplicates.add(address)
+            repeated += 1
+        else:
+            unique.add(address)
+    return {"ready": len(unique), "duplicates": len(duplicates), "repeated": repeated,
+            "examples": sorted(duplicates)[:5], "skips": reasons}
+
+
 def target(item):
     value = item["values"].get("IP Address", "")
     if item["demo"]:
@@ -339,16 +356,16 @@ class Job:
     def finish_challenge(self, challenge, status, detail):
         target = challenge["target"]
         measured = now("microseconds")
-        if not self.save_collection_result(target, status, measured):
+        if not self.save_collection_result(target, status, measured, detail):
             self.history_error = True
         self.results[target["key"]] = target | {"status": status, "detail": detail, "time": measured}
 
-    def save_collection_result(self, target, status, measured):
+    def save_collection_result(self, target, status, measured, detail=""):
         if not self.history or self.kind != "collect" or status not in {"Collected", "Failed", "Skipped"}:
             return True
         ip = target["inventoryIp"] if status == "Skipped" else target["ip"]
         try:
-            self.history.record(target["assetIds"], ip, status, measured)
+            self.history.record(target["assetIds"], ip, status, measured, detail if status == "Failed" else "")
         except sqlite3.Error:
             return False
         return True
@@ -457,7 +474,7 @@ class Job:
                         del result["capture"]
                     except (OSError, sqlite3.Error, ValueError):
                         result["detail"] += " Local archive failed. Use Save captures to keep this output."
-                recorded = self.save_collection_result(item, result.get("status"), measured)
+                recorded = self.save_collection_result(item, result.get("status"), measured, result.get("detail", ""))
                 with self.has_work:
                     if not recorded:
                         self.history_error = True

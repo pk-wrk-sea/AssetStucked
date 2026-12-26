@@ -37,7 +37,7 @@ async function duplicateAction(action) {
       updateInventory(updated);
       modal.close();
       go(state.screen, false);
-      notify(`Moved ${format(d.review.count)} duplicates to Data Changed. Inventory backup saved.`);
+      notify(`Moved ${format(d.review.count)} duplicates to Change History. Inventory backup saved.`);
     }
   } finally {
     d.busy=false;
@@ -120,7 +120,7 @@ function renderDuplicates(preserve=false) {
     plans ? [fills,"Fields to fill"] : [groups.filter(g=>g.remove.size).length,"Groups selected"],[count,"To remove"]];
   const policy = d.strategy==="best" ? "A · Best record" : "C · Latest import";
   const copy = review ? `<p><b>${policy}</b> · ${format(groups.length)} records kept. Fill empty fields in priority order. Conflicts keep the chosen value. Row numbers stay unchanged.</p>
-    <p>A verified backup is saved first. Restore removed rows in <b>Data Changed</b>. Config and Ping history stay with their original records. ${archivedConfigs ? badge(format(archivedConfigs)+" removed rows have config","warn"):""}</p>` :
+    <p>A verified backup is saved first. Restore removed rows in <b>Change History</b>. Config and Ping history stay with their original records. ${archivedConfigs ? badge(format(archivedConfigs)+" removed rows have config","warn"):""}</p>` :
     `<div class="dm-tools"><label>Keep
     <select id="dupe-strategy"><option value="best">A · Best record</option><option value="latest" ${d.strategy==="latest"?"selected":""}>C · Latest import</option></select></label>
     ${btn("Auto Select Duplicates","dupe-all","primary small") + btn("Clear selection","dupe-clear","small")}</div>

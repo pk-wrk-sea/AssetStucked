@@ -189,5 +189,5 @@ const RoleUI = (() => {
   }
   return {columns,heads,cells,fields,matches,controls,schedule,sync,action,change,
     component(id){return result?.roles[id]?.role==="Component";},ready(){return !!result;},
-    resetScope(){active.scope.clear();}, filtered(key){return !!active[key]?.size;}};
+    selectedRoles(key){return [...active[key]];}, resetScope(){active.scope.clear();}, filtered(key){return !!active[key]?.size;}};
 })();

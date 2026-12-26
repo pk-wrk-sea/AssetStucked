@@ -140,7 +140,7 @@ def create_package(stage, out):
         digest = hashlib.file_digest(package_file, "sha256").hexdigest()
     (out / "SHA256.txt").write_text(f"{digest}  {package_path.name}\n", encoding="ascii")
     release = {"version": VERSION, "file": package_path.name, "bytes": package_path.stat().st_size, "sha256": digest,
-               "inventorySchema": 1, "notes": "Automatically remove old update cache after a verified upgrade. Keep one previous installer for local recovery."}
+               "inventorySchema": 1, "notes": "Workspace presets, grouped inventory tools, target checks, failure details, collector guidance, comparison shortcuts, focused topology and Change History filters."}
     catalog = {"schema": 1, "product": PRODUCT, "releases": [release]}
     (out / f"{PRODUCT}-releases.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     return package_path

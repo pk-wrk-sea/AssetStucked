@@ -17,6 +17,7 @@ function mountAllTopology(root){
   closeAllTopology();
   root.className="site-topology global-topology";
   root.innerHTML='<div class="net-panel"><div class="net-bar">'+
+    '<label class="atlas-scope">Site <select data-site-scope aria-label="Topology site"></select></label><button data-all-sites>All sites</button>'+
     '<div class="net-search"><input type="search" data-find aria-label="Find site or device" placeholder="Site, hostname or IP" autocomplete="off"><div class="net-search-results" data-options hidden></div></div>'+
     '<div class="net-actions"><button data-reload>Refresh data</button><button data-fold>Collapse all</button><button data-minus aria-label="Zoom out">−</button><output></output><button data-plus aria-label="Zoom in">+</button><button data-fit>Fit to Screen</button><button data-full>Full screen</button></div></div>'+
     '<div class="net-bar atlas-tools"><div class="net-segment">'+
@@ -45,6 +46,20 @@ function mountAllTopology(root){
   const from=find("[data-from]"),to=find("[data-to]"),traceBar=find(".atlas-trace");
   const layer=p=>{const b=find('[data-layer="'+p+'"]');return b.checked&&!b.disabled;};
   const endpoints=p=>[p.a,p.b];
+  const scope=find("[data-site-scope]");
+  let siteKey=null;
+  function pickSite(key,device=""){
+    siteKey=key;
+    if(key) rememberedTopologySite=key;
+    expanded.clear();
+    if(device) expanded.add(key);
+    selected=key;chosen=null;trace=null;scale=device ? .8 : 1;
+    traceBar.hidden=true;
+    find("[data-path]").setAttribute("aria-expanded","false");
+    rebuild(false,device);
+  }
+  scope.onchange=()=>pickSite(scope.value);
+  find("[data-all-sites]").onclick=()=>pickSite("");
   function center(key){
     const b=plan?.boxes.get(key);if(!b)return;
     view.scrollLeft=(b.x+b.w/2)*scale-view.clientWidth/2;
@@ -150,7 +165,7 @@ function mountAllTopology(root){
     }else if(!trace&&bySite.has(selected)){
       const here=bySite.get(selected);
       info.append(atlasText("h3",here.label));
-      if(!here.peer)info.append(atlasText("p",here.devices.length+" devices · "+group.length+" connections"));
+      if(!here.peer)info.append(atlasText("p",here.devices.length+" devices · "+group.length+(group.length===1?" connection":" connections")));
       for(const pair of group){
         const peer=pair.a===selected?pair.b:pair.a;
         info.append(action(title(peer)+" · "+[...new Set(pair.links.map(l=>atlasProtocol[l.protocol]))].join(" + "),()=>inspect(pair),"atlas-hop"));
@@ -160,10 +175,12 @@ function mountAllTopology(root){
     info.scrollTop=0;
   }
   function focus(key){
+    if(!bySite.get(key)?.peer)return pickSite(key);
     if(trace){trace=null;selected=key;chosen=null;rebuild(false);return;}
     selected=key;chosen=null;if(scale<.5)zoom(.85);highlight();center(key);
   }
   function expand(key,device=""){
+    if(device && (trace || (siteKey && siteKey!==key)))return pickSite(key,device);
     const returnToMap=Boolean(trace);
     trace=null;
     const was=expanded.has(key);
@@ -176,12 +193,12 @@ function mountAllTopology(root){
   }
   function render(key="",device=""){
     const id=++generation;
-    const payload={id,startKey:trace?.from||"",sites:visible.map(s=>({key:s.key})),pairs:pairs.map(p=>({a:p.a,b:p.b})),expanded,previous:plan?.boxes||new Map()};
+    const payload={id,startKey:trace?.from||siteKey||"",sites:visible.map(s=>({key:s.key})),pairs:pairs.map(p=>({a:p.a,b:p.b})),expanded,previous:plan?.boxes||new Map()};
     function complete(next){
       if(dead||id!==generation)return;
       const initial=!plan;pending=false;plan=next;
       draw(key,device);
-      if(trace){fit();return;}
+      if(trace || (siteKey && !expanded.size && !device && visible.length<=8)){fit();return;}
       if(key&&plan.boxes.has(key))center(key);
       else if(initial&&plan.boxes.size){
         const hub=plan.boxes.values().next().value;
@@ -278,7 +295,8 @@ function mountAllTopology(root){
         const end=dest===b.id,dir=end&&!same?-1:1,px=end?X:x,py=end?v:y;
         shape(g,"polygon",{points:[[px,py],[px+dir*11,py-5],[px+dir*11,py+5]].map(t=>t.join(",")).join(" "),fill:"var(--at-default)"});
       }
-      shape(g,"title",{}).textContent=title(p.a)+" ↔ "+title(p.b)+" · "+caption;
+      const ports=p.links.slice(0,6).map(link=>title(link.a)+" "+(link.local||"?")+" ↔ "+title(link.b)+" "+(link.remote||"?"));
+      shape(g,"title",{}).textContent=caption+"\n"+ports.join("\n");
       p.el=g;g.onclick=()=>{if(!pending)inspect(p);};
       g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();g.onclick();}};
     }
@@ -308,7 +326,7 @@ function mountAllTopology(root){
     visible=[...bySite.values()];chosen=null;chosenRow=null;
     if(!bySite.has(selected))selected="";
     const count=pairs.length-allPairs.length;
-    find("[data-total]").textContent=sites.length+" sites · "+allPairs.length+" site pairs · "+records.length+" reports · "+count+" unknown peers · "+raw.ambiguous+" ambiguous CDP reports · "+timeText(raw.checked);
+    find("[data-total]").textContent=sites.length+" sites · "+allPairs.length+(allPairs.length===1?" site pair · ":" site pairs · ")+records.length+(records.length===1?" report · ":" reports · ")+count+" unknown peers · "+raw.ambiguous+" ambiguous CDP reports · "+timeText(raw.checked);
     if(run&&from.value&&to.value){
       const steps=traceSites(allPairs,from.value,to.value);
       trace={from:from.value,to:to.value,steps};selected=trace.from;
@@ -316,8 +334,19 @@ function mountAllTopology(root){
       pairs=steps?steps.map(h=>h.pair):pairs.filter(p=>ends.has(p.a)||ends.has(p.b));
       for(const p of pairs){ends.add(p.a);ends.add(p.b);}
       visible=visible.filter(site=>ends.has(site.key));
-    }else trace=null;
-    for(const id of expanded)if(!bySite.has(id))expanded.delete(id);
+    }else {
+      trace=null;
+      if(siteKey){
+        pairs=pairs.filter(p=>p.a===siteKey||p.b===siteKey);
+        const nearby=new Set([siteKey,...pairs.flatMap(endpoints)]);
+        visible=visible.filter(s=>nearby.has(s.key));
+        find("[data-total]").textContent=title(siteKey)+" · "+pairs.length+(pairs.length===1?" direct connection · ":" direct connections · ")+find("[data-total]").textContent;
+      }
+    }
+    scope.value=siteKey||"";
+    find("[data-all-sites]").disabled=!siteKey&&!trace;
+    const shown=new Set(visible.map(s=>s.key));
+    for(const id of expanded)if(!shown.has(id))expanded.delete(id);
     if(run)expanded.clear();
     render(selected,device);
   }
@@ -327,6 +356,18 @@ function mountAllTopology(root){
       const data=await api("config/all-topology");
       if(dead||ticket!==request)return;
       raw=data;sites=data.sites;
+      scope.replaceChildren(new Option("All sites",""),...sites.map(s=>new Option(s.label,s.key)));
+      if(siteKey===null || (siteKey && !sites.some(s=>s.key===siteKey))){
+        const preference=[state.site,rememberedTopologySite].filter(Boolean).map(fold);
+        const degree=new Map();
+        for(const row of [...data.links,...(data.routing||[])])for(const key of endpoints(row)){
+          if(!degree.has(key))degree.set(key,new Set());
+          degree.get(key).add(row.a===key?row.b:row.a);
+        }
+        const ranked=[...sites].sort((a,b)=>(degree.get(b.key)?.size||0)-(degree.get(a.key)?.size||0));
+        siteKey=preference.map(k=>sites.find(s=>fold(s.label)===k||fold(s.key)===k)).find(Boolean)?.key||ranked[0]?.key||"";
+        selected=siteKey;
+      }
       devices=new Map(sites.flatMap(s=>s.devices.map(d=>[d.id,d])));
       for(const field of [from,to]){
         const last=field.value;
@@ -354,7 +395,7 @@ function mountAllTopology(root){
   for(const b of root.querySelectorAll("[data-layer]"))b.onchange=()=>rebuild();
   function exitTrace(){
     traceBar.hidden=true;find("[data-path]").setAttribute("aria-expanded","false");
-    trace=null;chosen=null;selected="";scale=1;rebuild(false);
+    trace=null;chosen=null;selected=siteKey;scale=1;rebuild(false);
   }
   find("[data-path]").onclick=()=>{
     if(!traceBar.hidden){exitTrace();return;}
@@ -372,7 +413,7 @@ function mountAllTopology(root){
     const term=search.value.trim().toLowerCase();options.replaceChildren();options.hidden=!term;
     if(!term)return;
     function choice(label,fn){const b=document.createElement("button");b.textContent=label;b.onclick=()=>{options.hidden=true;fn();};options.append(b);}
-    for(const s of bySite.values())if((s.peer?s.label:s.key).includes(term)&&options.childElementCount<80)choice(s.peer?"Unknown · "+s.label:s.label,()=>focus(s.key));
+    for(const s of bySite.values())if((!s.peer||plan?.boxes.has(s.key))&&(s.peer?s.label:s.key).toLowerCase().includes(term)&&options.childElementCount<80)choice(s.peer?"Unknown · "+s.label:s.label,()=>focus(s.key));
     for(const pair of pairs)for(const row of pair.links){
       if([row.peer,row.reverse?.peer].some(ip=>ip?.includes(term))&&options.childElementCount<80)
         choice(title(pair.a)+" ↔ "+title(pair.b)+" · "+atlasProtocol[row.protocol],()=>{inspect(pair,row);center(pair.a);});
@@ -388,7 +429,7 @@ function mountAllTopology(root){
   find("[data-reload]").onclick=refresh;
   find("[data-fold]").onclick=()=>{
     if(!plan)return;
-    expanded.clear();selected="";chosen=null;trace=null;scale=1;rebuild(false);
+    expanded.clear();selected=siteKey;chosen=null;trace=null;scale=1;rebuild(false);
     const hub=plan.boxes.values().next().value;
     view.scrollTo(0,hub?Math.max(0,hub.y-view.clientHeight*.4):0);
   };

@@ -1,10 +1,10 @@
-# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.9.10
+# <img src="branding/Signal-A.svg" width="36" alt=""> AssetStucked 0.10.0
 
 AssetStucked is a Windows x64 desktop app for network inventory, Cisco configuration collection and topology analysis. Import a workbook, collect read-only command output, then review changes against the saved inventory before applying them.
 
-**[Download the Windows installer · 71.87 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.10/AssetStucked-0.9.10-win-x64.msi)** · [Source ZIP](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/tags/v0.9.10.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.9.10/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.9.10) · [Verification and limits](docs/RELEASE-0.9.10.md)
+**[Download the Windows installer · 71.86 MB](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.10.0/AssetStucked-0.10.0-win-x64.msi)** · [Source ZIP](https://github.com/pk-wrk-sea/AssetStucked/archive/refs/tags/v0.10.0.zip) · [SHA-256](https://github.com/pk-wrk-sea/AssetStucked/releases/download/v0.10.0/SHA256.txt) · [Release notes](https://github.com/pk-wrk-sea/AssetStucked/releases/tag/v0.10.0) · [Verification and limits](docs/RELEASE-0.10.0.md)
 
-Version **0.9.10 Preview** cleans the update cache after a verified in-app upgrade and keeps one installer for offline recovery. The desktop app runs independently of NetStucked and uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime.
+Version **0.10.0 Preview** adds workspace presets, target previews, saved failure reasons and a focused topology view. The desktop app runs independently of NetStucked and uses C# and WPF on .NET 10, a WebView2 interface and a bundled Python runtime.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/assets-dark.png">
@@ -15,7 +15,7 @@ Version **0.9.10 Preview** cleans the update cache after a verified in-app upgra
 
 ## Workspace size
 
-Open **Settings → Workspace size** to change the app zoom and choose Compact or Standard rows. The desktop app remembers both values in the local profile. New profiles start at 90% with Compact rows. The window fits the monitor work area, accounting for the taskbar and display scaling.
+Open **Settings → Workspace size** to change the app zoom and choose Compact or Standard rows. Choose a preset for Compact (90%), Comfortable (100%) or Large (110%). The desktop app remembers both values in the local profile. New profiles start at 90% with Compact rows. The window fits the monitor work area, accounting for the taskbar and display scaling.
 
 | Control | Action |
 | --- | --- |
@@ -26,17 +26,17 @@ Open **Settings → Workspace size** to change the app zoom and choose Compact o
 
 ## Update or install
 
-| Current version | How to get 0.9.10 |
+| Current version | How to get 0.10.0 |
 | --- | --- |
 | New installation | Download the Windows x64 MSI above. The app requires the Microsoft Edge WebView2 Runtime. |
 | 0.9.5 | On the old channel, install 0.9.6 and restart, then select 0.9.8. |
-| 0.9.6 or 0.9.7 | Install 0.9.8 on the old channel and restart before checking for 0.9.10. |
-| 0.9.8 or 0.9.9 | Open **Updates & Recovery → Check for Updates**, choose **0.9.10** and click **Install selected build**. |
+| 0.9.6 or 0.9.7 | Install 0.9.8 on the old channel and restart before checking for 0.10.0. |
+| 0.9.8 through 0.9.10 | Open **Updates & Recovery → Check for Updates**, choose **0.10.0** and click **Install selected build**. |
 
 Older in-app update channels require access to the earlier private repository. The public MSI is available directly from this page. The installer is **unsigned**. Compare its SHA-256 with the checksum linked above. In-app installation requires explicit acknowledgement.
 
 ```powershell
-Get-FileHash .\AssetStucked-0.9.10-win-x64.msi -Algorithm SHA256
+Get-FileHash .\AssetStucked-0.10.0-win-x64.msi -Algorithm SHA256
 ```
 
 The app continues to use `%LOCALAPPDATA%\NodeLedger` for existing inventory, settings, captures and history. Keep that folder when upgrading. Back up your data before installing or recovering another version.
@@ -51,20 +51,20 @@ Under **Updates & Recovery → Automatic cache cleanup**, check the retained ver
 
 | Workspace | What you can do |
 | --- | --- |
-| Dashboard | Review collection coverage, successes, failures and skipped devices for the OR and PTT company groups. |
+| Dashboard | Review collection coverage, successes, failures and skipped devices for the OR and PTT company groups. Check failure reasons and open a retry or saved analysis. |
 | Assets | Import or export a 27-column inventory workbook, search by column, review duplicate serials and filter by detected device role. |
-| Data Changed | Inspect additions, edits and deletions, and restore deleted rows. |
-| Batch Ping | Select targets, set the ICMP request count and export the latest results. |
+| Change History | Filter changes by local date, type, source, company and site. Compare field values and restore deleted rows. |
+| Batch Ping | Review ready IPs, skipped rows and duplicates, set the request count and export the latest results. |
 | Config Collector | Run read-only commands over SSH or Telnet, retry selected failures and save captures. A job accepts up to 1,000 targets with 8 parallel sessions by default and a maximum of 16. |
 | Config Analysis | Compare captures, inspect interfaces, VLANs, routes, PoE and hardware, review BPDU Guard evidence and approve inventory changes by field. |
-| Site Topology and All Topology | Explore site and cross-site links from saved CDP and routing evidence. Select devices and trace paths to inspect the underlying observations. |
+| Site Topology and All Topology | Explore site and cross-site links from saved CDP and routing evidence. Start from a site and its direct neighbors or choose All sites. Select devices and trace paths to inspect the underlying observations. |
 | Settings and Updates & Recovery | Change the appearance, check installed storage and manage builds and cached installers. |
 
 ## First workflow
 
 1. In **Assets**, choose **Import workbook** and download the template. Fill it in, import it and review duplicate serial numbers.
-2. Select devices and open **Config Collector → Review targets**. Confirm the scope before starting collection. You can also import saved command transcripts from **Assets**.
-3. In **Config Analysis**, compare the current capture with an earlier one. Check the proposed inventory fields, select the ones to keep and apply them.
+2. Select devices and open **Config Collector → Review targets**. Review duplicate and skipped rows before starting collection. Shared IPs run once. You can also import saved command transcripts from **Assets**.
+3. In **Config Analysis**, compare the current capture with an earlier one. For a single snapshot, **Collect another snapshot** opens the collector for that device and waits for you to start. Check the proposed inventory fields, select the ones to keep and apply them.
 4. Open **All Topology** to follow relationships across sites. Missing observations can leave a device unclassified. Inspect the capture and timestamp before acting on a suggested role or path.
 
 Use network jobs only on devices you are authorized to manage. Treat configuration captures as sensitive. Use synthetic or redacted data in issues and tests.
@@ -89,12 +89,13 @@ Run the offline checks against the staged application using its embedded Python 
 & .\out\LocalBuild\Portable\Runtime\python.exe -B tests/verify-095-advisor.py out/LocalBuild
 ```
 
-These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.9.10 verification record](docs/RELEASE-0.9.10.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
+These tests use synthetic inventory and saved command output. They cover device roles, spreadsheet round trips, inventory review, hardware analysis and BPDU Guard history. See the [0.10.0 verification record](docs/RELEASE-0.10.0.md) for the separate desktop and updater checks. Live device behavior, installation and rollback remain unverified in that release check.
 
 ## Historical release notes
 
 | Version | Highlights |
 | --- | --- |
+| [0.9.10](docs/RELEASE-0.9.10.md) | Automatic cache cleanup and offline recovery |
 | [0.9.9](docs/RELEASE-0.9.9.md) | Workspace zoom and compact tables |
 | [0.9.8](docs/RELEASE-0.9.8.md) | Signal A branding and public update channel |
 | [0.9.7](docs/RELEASE-0.9.7.md) · [0.9.6](docs/RELEASE-0.9.6.md) | Windows product rename and compatibility update |

@@ -245,6 +245,7 @@ def change_entry(kind, item, stamp, before, after, via="Asset Inventory"):
     values = item["values"]
     return {"id": uuid.uuid4().hex, "asset": item["id"], "kind": kind, "at": stamp,
             "label": values.get("Hostname") or values.get("Serial") or "Unnamed asset",
+            "company": values.get("Company", ""), "site": values.get("Site", ""),
             "ip": values.get("IP Address", ""), "via": via, "before": before, "after": after}
 
 
@@ -258,18 +259,22 @@ class CollectionHistory:
                     asset_id TEXT PRIMARY KEY, ip TEXT NOT NULL, result TEXT NOT NULL, measured TEXT NOT NULL
                 )""")
 
-    def record(self, assets, ip, status, measured):
+                # Older versions use explicit column lists and can still read this table.
+                if not any(col[1] == "detail" for col in db.execute(f"PRAGMA table_info({table})")):
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN detail TEXT NOT NULL DEFAULT ''")
+
+    def record(self, assets, ip, status, measured, detail=""):
         table = "last_collection_skip" if status == "Skipped" else "last_collection"
         with closing(sqlite3.connect(self.file)) as db, db:
-            db.executemany(f"""INSERT INTO {table} (asset_id, ip, result, measured) VALUES (?, ?, ?, ?)
-                ON CONFLICT(asset_id) DO UPDATE SET ip=excluded.ip, result=excluded.result, measured=excluded.measured""",
-                ((asset_id, ip, status, measured) for asset_id in assets))
+            db.executemany(f"""INSERT INTO {table} (asset_id, ip, result, measured, detail) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(asset_id) DO UPDATE SET ip=excluded.ip, result=excluded.result, measured=excluded.measured, detail=excluded.detail""",
+                ((asset_id, ip, status, measured, detail[:512]) for asset_id in assets))
 
     def all(self, *, skipped=False):
         table = "last_collection_skip" if skipped else "last_collection"
         with closing(sqlite3.connect(self.file)) as db:
-            return {asset_id: {"ip": ip, "status": status, "time": measured}
-                    for asset_id, ip, status, measured in db.execute(f"SELECT asset_id, ip, result, measured FROM {table}")}
+            return {asset_id: {"ip": ip, "status": status, "time": measured, "detail": detail}
+                    for asset_id, ip, status, measured, detail in db.execute(f"SELECT asset_id, ip, result, measured, detail FROM {table}")}
 
 
 class Inventory:
@@ -324,7 +329,8 @@ class Inventory:
             return self.data
 
     def change_page(self, request):
-        changes = self.get()["changes"]
+        inventory = self.get()
+        changes = inventory["changes"]
         if identifier := request.get("id"):
             match = next((item for item in changes if item["id"] == identifier), None)
             if match is None:
@@ -337,15 +343,40 @@ class Inventory:
         page, size = request.get("page", 0), request.get("size", 20)
         if type(page) is not int or page < 0 or size not in {20, 50, 100}:
             raise ValueError("Choose a valid history page.")
-        rows = [item for item in changes if (not kind or item["kind"] == kind)
-                and (not query or query in " ".join(item[key] for key in ("label", "ip", "kind", "via")).casefold())]
+        since, until = request.get("since", ""), request.get("until", "")
+        if since and until and since > until:
+            raise ValueError("Choose an end date on or after the start date.")
+        locations = {a["id"]: a["values"] for group in ("assets", "deleted") for a in inventory[group]}
+        options = {key: set() for key in ("via", "company", "site")}
+        rows = []
+        for change in changes:
+            # Old events only retained the fields that changed.
+            values = locations.get(change["asset"], {})
+            item = dict(change)
+            for key, column in (("company", "Company"), ("site", "Site")):
+                item.setdefault(key, change["after"].get(column, change["before"].get(column, values.get(column, ""))))
+            for key in options:
+                if item[key]:
+                    options[key].add(item[key])
+            if kind and item["kind"] != kind or any(request.get(k) and item[k] != request[k] for k in options):
+                continue
+            if since or until:
+                try:
+                    day = datetime.fromisoformat(item["at"].replace("Z", "+00:00")).astimezone().date().isoformat()
+                except (ValueError, OverflowError, OSError):
+                    continue
+                if (since and day < since) or (until and day > until):
+                    continue
+            if not query or query in " ".join(item[k] for k in ("label", "ip", "kind", "via", "site", "company")).casefold():
+                rows.append(item)
         rows.sort(key=lambda item: (item[field].casefold(), item["at"], item["id"]), reverse=request.get("descending") is not False)
         page = min(page, max(0, (len(rows) - 1) // size))
         start = page * size
         counts = defaultdict(int)
         for item in changes:
             counts[item["kind"]] += 1
-        return {"counts": counts, "total": len(rows), "page": page, "rows": [
+        return {"options": {k: sorted(v, key=str.casefold) for k, v in options.items()},
+                "counts": counts, "total": len(rows), "page": page, "rows": [
             {key: value for key, value in item.items() if key not in {"before", "after"}} |
             {"fields": len(item["before"].keys() | item["after"].keys())} for item in rows[start:start + size]
         ]}
@@ -432,7 +463,7 @@ class Inventory:
                 remaining = [item for item in source if item["id"] not in ids]
                 if action == "delete":
                     if len(deleted) + len(selected) > LIMIT:
-                        raise ValueError("Deleted Data is full. Review it before moving more assets.")
+                        raise ValueError("Deleted assets is full. Review it before moving more assets.")
                     deleted = deleted + [item | {"deletedAt": stamp} for item in selected]
                     assets = remaining
                     changes.extend(change_entry("Deleted", item, stamp, item["values"], {}) for item in selected)

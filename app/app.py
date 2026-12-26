@@ -28,7 +28,7 @@ from inventory import CollectionHistory, Inventory, WORKBOOK_LABELS, export_book
 from inventory_review import inventory_review, selected_updates
 from profile_data import CollectorPreferences, PingHistory
 from routing_evidence import gateway_interface, management_gateway
-from network import CREATE_HIDDEN, Jobs, target
+from network import CREATE_HIDDEN, Jobs, target, preview_targets
 from site_topology import site_diagram, all_diagram
 from ssh_settings import KEX_ALGORITHMS, SshHostKeys
 
@@ -183,6 +183,11 @@ class Server(ThreadingHTTPServer):
             job = jobs.job(data["id"])
             columns, rows = job.report()
             return export_book(columns, rows, sheet_title="Ping Results" if job.kind == "ping" else "Collection Results")
+        if route == "/api/target-summary":
+            current = inventory.get()
+            if data.get("revision") != current["revision"]:
+                raise ValueError("Inventory changed. Review targets again.")
+            return preview_targets(selected_rows(current["assets"], data.get("ids")))
         if route in {"/api/ping", "/api/collect"}:
             if route == "/api/ping":
                 return jobs.start("ping", inventory.targets(data), data)

@@ -5,7 +5,8 @@ let commandTimer;
 let preferenceQueue = Promise.resolve();
 let commandDraft = null;
 let workingDraft = null;
-const historyView = {tab: "history", query: "", kind: "", sort: "at", descending: true, page: 0, size: 20, request: 0};
+const historyFilters = {via:"All sources", company:"All companies", site:"All sites"};
+const historyView = {via:"", company:"", site:"", since:"", until:"", tab: "history", query: "", kind: "", sort: "at", descending: true, page: 0, size: 20, request: 0};
 
 function collectorPreference(action, value) {
   const write = preferenceQueue.then(() => api("collector-preferences", {action, value}));
@@ -38,8 +39,8 @@ function commandControls() {
   return '<div class="field"><label for="collection-commands">Custom read-only commands</label>' +
     '<textarea id="collection-commands" name="commands" class="mono" rows="5" maxlength="32768" spellcheck="false">' + esc(text) + '</textarea>' +
     '<div class="actions"><label class="small">Command history<select id="command-history" aria-label="Command history"></select></label>' +
-    btn("Save command set", "profile-save-commands", "small") + btn("Load default commands", "config-default-commands", "small") +
-    '</div><small class="muted">One Cisco show command per line.</small></div>';
+    btn("Save command set", "profile-save-commands", "small") + btn("Replace with defaults", "config-default-commands", "small") +
+    '</div><small class="muted">One Cisco show command per line. Loading history or defaults replaces the draft. Save command set adds it to history.</small></div>';
 }
 
 function renderCommandHistory() {
@@ -108,8 +109,18 @@ document.addEventListener("change", event => {
       flushCommandDraft();
     }
   }
+  if (control.dataset.historyField) {
+    historyView[control.dataset.historyField] = control.value;
+    historyView.page = 0;
+    return renderDataChanges();
+  }
   if (control.id === "history-kind" || control.id === "history-size") {
-    if (control.id === "history-kind") historyView.kind = control.value;
+    if (control.dataset.historyField) {
+    historyView[control.dataset.historyField] = control.value;
+    historyView.page = 0;
+    return renderDataChanges();
+  }
+  if (control.id === "history-kind") historyView.kind = control.value;
     else historyView.size = Number(control.value);
     historyView.page = 0;
     renderDataChanges();
@@ -118,14 +129,16 @@ document.addEventListener("change", event => {
 
 function dataChangedPage() {
   const history = historyView.tab === "history";
-  return title("Data Changed", "Review inventory changes and restore deleted assets.") +
+  return title("Change History", "Review inventory changes and restore deleted assets.") +
     '<div class="actions config-tabs" aria-label="Inventory history views">' +
     btn("Change history", "history-tab", history ? "primary" : "", 'data-tab="history" aria-pressed="' + history + '"') +
     btn("Deleted assets", "history-tab", history ? "" : "primary", 'data-tab="deleted" aria-pressed="' + !history + '"') +
-    '</div>' + (history ? '<div id="history-metrics" aria-label="All recorded changes"></div><section class="panel"><div class="toolbar"><div class="search-wrap">' +
+    '</div>' + (history ? '<div id="history-metrics" aria-label="All recorded changes"></div><section class="panel"><div class="toolbar history-tools"><div class="search-wrap">' +
       '<input id="history-search" type="search" aria-label="Search changes" class="search" placeholder="Search changes" value="' + esc(historyView.query) + '">' +
       '<select id="history-kind" aria-label="Change status">' + configOptions([["", "All changes"], ...["Added", "Updated", "Deleted", "Duplicate Removed", "Restored"].map(kind => [kind, kind])], historyView.kind) +
-      '</select></div></div><div id="history-results" role="region" aria-label="Inventory changes"></div></section>' : deletedPage());
+      '</select>' + Object.entries(historyFilters).map(([key,label])=>'<select aria-label="'+label+'" data-history-field="'+key+'"><option value="">'+label+'</option></select>').join("")+
+      '</div><div class="actions">'+[["since","From"],["until","Through"]].map(([key,label])=>'<label class="field">'+label+'<input type="date" data-history-field="'+key+'" value="'+esc(historyView[key])+'"></label>').join("")+
+      btn("Clear filters","history-clear","small")+'</div><small class="muted">Dates include the full local day. For older changes with missing location details, filters use the asset’s current company and site.</small></div><div id="history-results" role="region" aria-label="Inventory changes"></div></section>' : deletedPage());
 }
 
 function changeBadge(kind) {
@@ -142,6 +155,12 @@ async function renderDataChanges() {
     const data = await api("data-changes", query);
     if (!panel.isConnected || current !== historyView.request) return;
     historyView.page = data.page;
+    for (const [key,label] of Object.entries(historyFilters)) {
+      const select = $('[data-history-field="'+key+'"]');
+      const values = new Set(data.options[key]);
+      if (historyView[key]) values.add(historyView[key]);
+      select.innerHTML = configOptions([["",label], ...[...values].map(v=>[v,v])],historyView[key]);
+    }
     const counts = data.counts || {};
     $("#history-metrics").innerHTML=WorkspaceTheme.stats([
       ["Added",counts.Added||0,"sky"],["Updated",counts.Updated||0,"lilac"],
@@ -165,6 +184,10 @@ async function renderDataChanges() {
 }
 
 async function historyAction(action, button) {
+  if (action === "history-clear") {
+    Object.assign(historyView,{query:"",kind:"",via:"",company:"",site:"",since:"",until:"",page:0});
+    return go("deleted",false);
+  }
   if (action === "history-tab") {
     historyView.tab = button.dataset.tab;
     return go("deleted", false);

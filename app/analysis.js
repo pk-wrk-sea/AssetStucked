@@ -180,7 +180,9 @@ function renderConfigAnalysis() {
       btn("Open Config Collector", "go-collect") + '</div></section>';
   } else if (tab === "overview") renderConfigOverview();
   else if (stamps.length < 2) {
-    panel.innerHTML = '<section class="panel">' + empty("Collect a second snapshot of this asset to compare it.") + '</section>';
+    panel.innerHTML = '<section class="panel panel-pad form-stack"><h2>One snapshot available</h2>' +
+      '<p>Collect a second snapshot to compare changes. Review this device in Config Collector before starting.</p><div>' +
+      btn("Collect another snapshot", "open-collector", "primary", 'data-asset="'+esc(configView.asset)+'"') + '</div></section>';
   } else loadConfigDiff();
   if (viewport) requestAnimationFrame(() => {
     if (panel.isConnected) window.scrollTo(...viewport);

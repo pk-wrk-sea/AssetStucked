@@ -397,3 +397,40 @@
   [data-density=compact] .inventory-toolbar .inventory-options .actions{gap:6px}
   [data-density=compact] .inventory-toolbar .inventory-options select{max-width:min(220px,100%)}
 }
+
+/* Workspace controls */
+[data-product=nodeledger] .display-presets [aria-pressed=true]{background:var(--tint);color:var(--accent-ink);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.inventory-groups,.inventory-groups>.actions,.history-tools .actions,.history-tools .search-wrap,.atlas-scope,.dashboard-links{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inventory-groups{width:100%;justify-content:space-between;gap:8px 16px}
+.inventory-toolbar>.search-wrap{width:100%;flex-wrap:wrap}
+.tool-title{font-weight:650;color:var(--muted);font-size:12px}
+.inventory-toolbar .search-wrap>.tool-title,.inventory-groups .actions:first-child .tool-title{min-width:88px}
+.history-tools .actions{align-items:end}
+.history-tools .field{gap:4px}
+.history-tools small{flex-basis:100%}
+.history-tools select{max-width:min(205px,100%)!important}
+[data-product=nodeledger] .dashboard-metric{cursor:pointer}
+[data-product=nodeledger] .dashboard-metric[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.dashboard-breakdown button[aria-pressed=true]{background:var(--tint);border-radius:6px}
+.metric-arrow{margin-left:auto;color:var(--accent-ink);font-size:16px}
+.dashboard-links{flex-wrap:nowrap;gap:5px}
+.dashboard-links button{flex-shrink:0}
+.target-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:7px 0}
+.target-stats>div{background:var(--paper);padding:8px 12px;border-radius:9px;display:grid;gap:2px;min-width:0}
+.target-stats span{font-size:12px;color:var(--muted);font-weight:500}
+.target-stats strong{font-size:18px;font-variant-numeric:tabular-nums}
+.target-stats>div:nth-child(5){background:var(--sky)}
+.target-reasons{margin-top:5px;font-weight:500}
+#target-preview{overflow-wrap:anywhere}
+#target-preview:empty{display:none}
+.site-topology .net-wire.faded,.site-topology .net-node[data-muted],.global-topology .atlas-site.muted-site{opacity:.18}
+.site-topology .net-node[data-muted]:hover,.global-topology .atlas-site.muted-site:hover{opacity:1}
+.atlas-scope select{max-width:min(205px,50vw)}
+@media(min-width:781px){.inventory-toolbar .inventory-options{display:contents}}
+@media(max-width:900px){.target-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.target-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-toolbar .tool-title{flex-basis:100%}}
+
+.dashboard-table .data-table :is(th,td):last-child{position:sticky;right:0;background:var(--paper);box-shadow:-1px 0 var(--line);z-index:1}
+.dashboard-table .data-table thead th:last-child{top:0;z-index:3;background:var(--wash)}
+.dashboard-table .data-table tbody tr:hover td:last-child{background:var(--ws-hover)}
+.dashboard-table .dashboard-links{overflow-x:auto;max-width:100%}

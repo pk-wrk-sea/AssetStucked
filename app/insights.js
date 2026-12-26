@@ -228,7 +228,7 @@ const InsightUI = (() => {
     const add=report==="missing";
     const count=new Set(rows.map(r=>r._asset)).size;
     const summary=add?"Add "+format(rows.length)+" members with shared management IPs?":"Apply "+format(rows.length)+" fields across "+format(count)+" assets?";
-    openModal("Confirm inventory changes",'<div class="form-stack"><h3>'+summary+'</h3><p>Includes selected rows outside the current filter. Changes will be recorded in Data Changed.</p><div class="ix-confirm">'+rows.map(r=>'<div><strong>'+esc(r.Device)+' · '+esc(r.IP)+'</strong><br>'+(add?'Member '+esc(r.Member)+' · '+esc(r.PID)+' · '+esc(r.Serial):esc(r.AssetSerial)+' · '+esc(r.Field)+' <del>'+esc(r.Existing||"—")+'</del> → <ins>'+esc(r.Collected)+'</ins>')+'</div>').join("")+'</div></div>',btn("Cancel","close")+b(add?"Add members":"Apply selected changes","apply","","primary"));
+    openModal("Confirm inventory changes",'<div class="form-stack"><h3>'+summary+'</h3><p>Includes selected rows outside the current filter. Changes will be recorded in Change History.</p><div class="ix-confirm">'+rows.map(r=>'<div><strong>'+esc(r.Device)+' · '+esc(r.IP)+'</strong><br>'+(add?'Member '+esc(r.Member)+' · '+esc(r.PID)+' · '+esc(r.Serial):esc(r.AssetSerial)+' · '+esc(r.Field)+' <del>'+esc(r.Existing||"—")+'</del> → <ins>'+esc(r.Collected)+'</ins>')+'</div>').join("")+'</div></div>',btn("Cancel","close")+b(add?"Add members":"Apply selected changes","apply","","primary"));
   }
   let output;
   function generate(){
@@ -286,7 +286,7 @@ const InsightUI = (() => {
     if(action==="apply"){
       if(pending.token!==job.token)throw new Error("Refresh the review first.");
       const result=await call("apply",pending);
-      updateInventory(result);modal.close();notify("Saved to Asset Inventory and Data Changed.");
+      updateInventory(result);modal.close();notify("Saved to Asset Inventory and Change History.");
       scope=job.scope;return mount(job.mode);
     }
     if(action==="clear")selected.clear();

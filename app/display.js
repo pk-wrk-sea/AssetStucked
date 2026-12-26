@@ -12,7 +12,12 @@ const WorkspaceDisplay = (() => {
   let compact = saved?.compact !== false;
   const rowHeight = () => compact ? 40 : 52;
 
+  const presets = [["Compact",90,true],["Comfortable",100,false],["Large",110,false]];
   function repaint() {
+    for (const button of document.querySelectorAll("[data-preset]")) {
+      const [,level,dense] = presets[Number(button.dataset.preset)];
+      button.setAttribute("aria-pressed",String(level === zoom && dense === compact));
+    }
     root.dataset.density = compact ? "compact" : "standard";
     const reset = document.getElementById("zoom-reset");
     reset.textContent = zoom + "%";
@@ -48,6 +53,9 @@ const WorkspaceDisplay = (() => {
   function settings() {
     const options = levels.map(n => '<option value="'+n+'"'+(n === zoom ? " selected" : "")+'>'+n+'%</option>').join("");
     return '<section class="panel panel-pad form-stack display-panel"><h2>Workspace size</h2>' +
+      '<div class="actions display-presets" role="group" aria-label="Display presets">' +
+      presets.map(([label,level,dense],i)=>'<button type="button" class="btn" data-preset="'+i+'" aria-pressed="'+
+        (level===zoom && dense===compact)+'">'+label+' · '+level+'%</button>').join("")+'</div>' +
       '<div class="display-fields"><label class="field">App zoom<select id="display-zoom">'+options+'</select></label>' +
       '<label class="field">Table density<select id="display-density"><option value="compact"'+(compact?" selected":"")+'>Compact</option>' +
       '<option value="standard"'+(compact?"":" selected")+'>Standard</option></select></label>' +
@@ -59,6 +67,10 @@ const WorkspaceDisplay = (() => {
   document.getElementById("zoom-in").onclick = () => change(zoom + 10);
   document.getElementById("zoom-reset").onclick = () => change(100);
   document.addEventListener("click", e => {
+    if (e.target.hasAttribute("data-preset")) {
+      const [,level,dense] = presets[Number(e.target.dataset.preset)];
+      change(level,dense);
+    }
     if (e.target.id === "display-defaults") change(90, true);
   });
   document.addEventListener("change", e => {

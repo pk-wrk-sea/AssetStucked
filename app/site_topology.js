@@ -1004,7 +1004,7 @@ function mountSiteTopology(panel, fixedSite="", onMounted=null) {
     const active=++request;
     at("refresh").disabled=true;at("notice").hidden=true;
     try{
-      const data=await api("config/site-topology",{site:fixedSite||pendingSite||rememberedTopologySite});
+      const data=await api("config/site-topology",{site:fixedSite||pendingSite||rememberedTopologySite||fold(state.site || "")});
       if(disposed||!panel.isConnected||active!==request)return;
       if(fixedSite&&fixedSite!==data.site)throw new Error("Site is no longer available.");
       if(!fixedSite)rememberedTopologySite=data.site;

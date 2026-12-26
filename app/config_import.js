@@ -331,7 +331,7 @@ const backupImport = (() => {
     const n=plan.summary.length,first=plan.summary[0];
     present(2,'<div class="bi-success"><h3>'+n+' '+(n===1?"backup":"backups")+' saved</h3><p>'+
       plan.summary.filter(r=>r.kind==="Add").length+' added · '+plan.summary.filter(r=>r.kind==="Update").length+' updated · '+
-      plan.summary.filter(r=>r.kind==="Snapshot only").length+' snapshot only</p><p class="bi-note">View imported snapshots in Config Analysis. Inventory edits appear in Data Changed.</p></div>',
+      plan.summary.filter(r=>r.kind==="Snapshot only").length+' snapshot only</p><p class="bi-note">View imported snapshots in Config Analysis. Inventory edits appear in Change History.</p></div>',
       btn("Done","close")+button(n===1?"Open Config Analysis":"Open first snapshot","analysis","primary"));
     session.saved=first;
   }

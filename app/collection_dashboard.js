@@ -2,7 +2,7 @@
 
 const dashboardCompanies = new Map([["or", "OR"], ["ptt", "PTT"]]);
 const dashboardStatuses = {Collected: "Success", Failed: "Failed", Skipped: "Skipped", Never: "No Collection History"};
-const dashboardColumns = {hostname: "Hostname", company: "Company", site: "Site", status: "Latest Result", time: "Date and Time"};
+const dashboardColumns = {hostname: "Hostname", company: "Company", site: "Site", status: "Latest Result", time: "Date and Time", detail: "Failure reason"};
 const dashboardPercent = new Intl.NumberFormat("en-US", {style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1});
 let dashboardRows = [];
 
@@ -41,7 +41,8 @@ function dashboardDevice(asset, company) {
   const latest = skipped && (!attempt || Date.parse(skipped.time) > Date.parse(attempt.time)) ? skipped : attempt;
   const ip = (asset.values["IP Address"] ?? "").trim();
   const result = latest?.ip === ip && Object.hasOwn(dashboardStatuses, latest.status) ? latest : null;
-  return {hostname: asset.values.Hostname || ip || "Unnamed asset", company, site: asset.values.Site || "",
+  return {asset, detail: result?.status === "Failed" ? result.detail || "Reason unavailable for this attempt" : "",
+    hostname: asset.values.Hostname || ip || "Unnamed asset", company, site: asset.values.Site || "",
     status: result?.status ?? "Never", time: result?.time ?? "", timestamp: Date.parse(result?.time) || 0};
 }
 
@@ -61,7 +62,7 @@ function dashboardStatus(status) {
 
 function dashboardMetric(label, count, detail, status = "") {
   return `<button type="button" class="panel dashboard-metric" data-action="dashboard-filter" data-company="" data-status="${status}" data-dashboard-result="${status}">
-    <span class="dashboard-label"><span aria-hidden="true" class="dot"></span>${label}</span>
+    <span class="dashboard-label"><span aria-hidden="true" class="dot"></span>${label} <span class="metric-arrow" aria-hidden="true">↘</span></span>
     <span class="dashboard-metric-value"><strong>${format(count)}</strong><span>${detail}</span></span>
   </button>`;
 }
@@ -111,6 +112,9 @@ function refreshCollectionDashboard() {
 
 function renderDashboardRows() {
   const settings = tableSettings.dashboard;
+  for (const control of $$('[data-action="dashboard-filter"]',view)) {
+    control.setAttribute("aria-pressed",String(control.dataset.status === settings.status && control.dataset.company === settings.company));
+  }
   const query = fold(settings.query);
   const rows = dashboardRows.filter(row => (!settings.company || row.company === settings.company) &&
     (!settings.status || row.status === settings.status) && (!query || fold(row.hostname).includes(query) || fold(row.site).includes(query)));
@@ -126,15 +130,19 @@ function renderDashboardRows() {
   const page = pageRows(rows, "dashboard");
   const head = $("#dashboard-head");
   if (head.dataset.order !== `${sort}:${direction}`) {
-    head.innerHTML = `<tr>${Object.entries(dashboardColumns).map(([key, label]) => sortHead("dashboard", key, label)).join("")}</tr>`;
+    head.innerHTML = `<tr>${Object.entries(dashboardColumns).map(([key, label]) => sortHead("dashboard", key, label)).join("")}${columnHead("DashboardActions","Actions")}</tr>`;
     head.dataset.order = `${sort}:${direction}`;
     applyColumnWidths(head.closest("table"), "dashboard");
   }
   const body = $("#dashboard-body");
   const rowHtml = row => `<tr><td class="cell" title="${esc(row.hostname)}"><strong>${esc(row.hostname)}</strong></td><td>${row.company}</td>
-    <td class="cell" title="${esc(row.site)}">${esc(row.site || "—")}</td><td>${dashboardStatus(row.status)}</td><td>${esc(timeText(row.time) || "—")}</td></tr>`;
-  const before = rows.length ? "" : `<tr><td colspan="5">${empty(dashboardRows.length ? "No devices match your filters." : "No OR or PTT assets in inventory.")}</td></tr>`;
-  displayRows(body, page.rows, rowHtml, 5, "dashboard", before);
+    <td class="cell" title="${esc(row.site)}">${esc(row.site || "—")}</td><td>${dashboardStatus(row.status)}</td><td>${esc(timeText(row.time) || "—")}</td>
+    <td class="cell" title="${esc(row.detail)}">${esc(row.detail || "—")}</td>
+    <td><div class="dashboard-links">${row.status==="Failed"?btn("Retry","open-collector","small",'data-asset="'+esc(row.asset.id)+'" title="Review this target in Config Collector"'):""}
+      ${btn("View Analysis","config-open","small",'data-asset="'+esc(row.asset.id)+'" '+
+        (savedSnapshots.has(row.asset.id+"|"+row.asset.values["IP Address"])?'title="Open saved configuration"':'disabled title="No saved snapshot for this address"'))}</div></td></tr>`;
+  const before = rows.length ? "" : `<tr><td colspan="7">${empty(dashboardRows.length ? "No devices match your filters." : "No OR or PTT assets in inventory.")}</td></tr>`;
+  displayRows(body, page.rows, rowHtml, 7, "dashboard", before);
   const foot = $("#dashboard-pager");
   const pagination = pager("dashboard", page, "devices");
   if (foot.innerHTML !== pagination) foot.innerHTML = pagination;
